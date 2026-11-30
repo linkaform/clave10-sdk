@@ -11,7 +11,7 @@ set -u
 _usage(){
   APP=$(basename "$0")
       echo
-      echo "Usage: $APP <start|stop|workwith|workon|restore-mongo|restore-couch|restore-psql|install> [args]"
+      echo "Usage: $APP <start|stop|workwith|workon|test|restore-mongo|restore-couch|restore-psql|install> [args]"
       echo
       echo "    $APP start                        Levanta el stack completo (docker compose up -d)"
       echo "    $APP start <servicio>...          Levanta solo esos servicios; si ya estan arriba, los reinicia (stop + start)"
@@ -28,6 +28,10 @@ _usage(){
       echo "    $APP workwith                     Muestra el estado de ambos repos"
       echo "    $APP workon <local|preprod|prod|sbx-dev0|sbx-preprod|sbx-josepato0>  Elige el environment activo en ambos repos"
       echo "    $APP workon                       Muestra el environment actual de ambos repos"
+      echo
+      echo "    $APP test                         Prueba el cambio actual (addons, modules y Sanic): delega en addons/lkf test"
+      echo "    $APP test <addons|sanic> [args]   Corre pytest a mano en ese back, en la carpeta de sdk_testing donde estes"
+      echo "                                      (fuera de sdk_testing, en accesos/); ver addons/bin/lkf_test.py"
       echo
       echo "    $APP restore-mongo [account_id]   Copia la base de una cuenta de produccion a tu sandbox (sbx-*):"
       echo "                                      corre dentro de lkf-addons; la clave de mongo sale del back por apikey"
@@ -382,6 +386,13 @@ case "$Acction" in
     exit $?
   ;;
 
+  test)
+    # Sin cd: lkf_test.py usa la carpeta actual para saber en que parte de
+    # sdk_testing correr pytest.
+    shift
+    exec "$Repo_root/addons/lkf" test ${@+"$@"}
+  ;;
+
   restore-psql)
     shift
     python3 "$Repo_root/bin/restore_psql.py" ${@+"$@"}
@@ -400,7 +411,7 @@ case "$Acction" in
 
   *)
     echo "ERROR: accion desconocida: '$Acction'"
-    echo "       este lkf de la raiz solo sabe start, stop, workwith, workon, restore-mongo, restore-couch, restore-psql e install."
+    echo "       este lkf de la raiz solo sabe start, stop, workwith, workon, test, restore-mongo, restore-couch, restore-psql e install."
     _usage
   ;;
 esac

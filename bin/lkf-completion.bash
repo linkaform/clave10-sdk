@@ -26,7 +26,7 @@ _lkf() {
     COMPREPLY=()
 
     if [[ $COMP_CWORD -eq 1 ]]; then
-        COMPREPLY=($(compgen -W "start stop workwith workon restore-mongo restore-couch restore-psql install -h --help" -- "$cur"))
+        COMPREPLY=($(compgen -W "start stop workwith workon test restore-mongo restore-couch restore-psql install -h --help" -- "$cur"))
         return 0
     fi
 
@@ -43,6 +43,14 @@ _lkf() {
             ;;
         workwith)
             [[ $COMP_CWORD -eq 2 ]] && COMPREPLY=($(compgen -W "$(_lkf_domains "$1")" -- "$cur"))
+            ;;
+        test)
+            # Despues de addons/sanic todo es de pytest: rutas de tests.
+            if [[ $COMP_CWORD -eq 2 ]]; then
+                COMPREPLY=($(compgen -W "addons sanic todo --publicar --ci" -- "$cur"))
+            else
+                COMPREPLY=($(compgen -f -- "$cur"))
+            fi
             ;;
         restore-mongo)
             COMPREPLY=($(compgen -W "--check --dry-run --with-admin --exclude --include --no-menu --source -y --yes -h --help" -- "$cur"))
