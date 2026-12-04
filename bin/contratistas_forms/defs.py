@@ -502,6 +502,30 @@ FORMS.append(
 )
 
 
+# Sincronización entre cuentas (junta 2026-12-03). Una por relación en cada
+# cuenta. La otra cuenta llama al script sync_sdk.py de ésta con el usuario
+# entrante (creado aquí, solo con ese script compartido); ésta llama a la otra
+# con el usuario saliente (creado allá). La API key saliente va cifrada.
+FORMS.append(
+    dict(
+        slug="conexiones_entre_cuentas",
+        name="Conexiones entre cuentas",
+        desc="Conexión con la cuenta de Clave10 de un cliente o contratista: con ella se sincronizan contratos y documentos.",
+        fields=[
+            REF("relacion", "Relación", req=True),
+            T("cuenta_remota", "Cuenta remota", req=True, help="Número de cuenta de LinkaForm de la otra empresa."),
+            SEL("rol_local", "Esta cuenta es", ["Cliente", "Contratista"], req=True),
+            SEL("estado", "Estado", ["Invitada", "Aceptada", "Suspendida"], req=True,
+                help="Solo una conexión Aceptada sincroniza."),
+            T("usuario_entrante_id", "Usuario entrante (id)",
+              help="Usuario de esta cuenta con el que llama la otra; lo crea Clave10."),
+            T("usuario_entrante", "Usuario entrante"),
+            T("usuario_saliente", "Usuario saliente", help="Usuario de la otra cuenta con el que esta cuenta la llama."),
+            T("api_key_saliente", "API key saliente (cifrada)", help="Cifrada por Clave10; no se edita a mano."),
+        ],
+    )
+)
+
 # Campos nuevos en formas EXISTENTES (no se generan completas: se agrega una
 # página al XML que ya vive en addons, sin tocar sus campos).
 EXTENSIONS = [
