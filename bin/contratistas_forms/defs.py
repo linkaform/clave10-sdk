@@ -513,7 +513,7 @@ FORMS.append(
         desc="Conexión con la cuenta de Clave10 de un cliente o contratista: con ella se sincronizan contratos y documentos.",
         fields=[
             REF("relacion", "Relación", req=True),
-            T("cuenta_remota", "Cuenta remota", req=True, help="Número de cuenta de LinkaForm de la otra empresa."),
+            T("cuenta_remota", "Cuenta remota", help="Número de cuenta de LinkaForm de la otra empresa; se llena al aceptar."),
             SEL("rol_local", "Esta cuenta es", ["Cliente", "Contratista"], req=True),
             SEL("estado", "Estado", ["Invitada", "Aceptada", "Suspendida"], req=True,
                 help="Solo una conexión Aceptada sincroniza."),
@@ -522,6 +522,9 @@ FORMS.append(
             T("usuario_entrante", "Usuario entrante"),
             T("usuario_saliente", "Usuario saliente", help="Usuario de la otra cuenta con el que esta cuenta la llama."),
             T("api_key_saliente", "API key saliente (cifrada)", help="Cifrada por Clave10; no se edita a mano."),
+            T("email_invitado", "Correo invitado"),
+            T("token_hash", "Token de invitación (hash)", help="Solo el hash; la liga lleva el token."),
+            DT("token_vence", "Token vence"),
         ],
     )
 )
