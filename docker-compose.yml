@@ -212,6 +212,8 @@ services:
       # Se interpola con el mismo MINIBACK_PORT del mini-back para que cambiar
       # el puerto no desincronice al front.
       NEXT_PUBLIC_API_BASE_URL: http://localhost:${MINIBACK_PORT:-8014}/api
+      # Contratistas usa mocks salvo que esto sea "0" (en .env).
+      NEXT_PUBLIC_CONTRATISTAS_MOCKS: ${NEXT_PUBLIC_CONTRATISTAS_MOCKS:-1}
       # Contra el backend real:
       # NEXT_PUBLIC_API_BASE_URL: https://app.linkaform.com/api
     volumes:

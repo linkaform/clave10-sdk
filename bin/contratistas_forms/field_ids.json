@@ -50,7 +50,8 @@
     "perfil_registro": "5bed7c99d22d5661c0eacfc9",
     "dominio": "f9fd9168da076dc447360b04",
     "terminos_aceptados_fecha": "fb81008a9efe77851fcf90d8",
-    "terminos_version": "72e63d3a84d3b3b676ee3219"
+    "terminos_version": "72e63d3a84d3b3b676ee3219",
+    "cuenta_id": "2a1aa134af3e917fc932234c"
   },
   "relaciones_entre_empresas": {
     "folio": "8a8c1c5e87def69561bb8b06",
@@ -433,5 +434,19 @@
     "comentario_texto": "90cae00e8949e1141e56f05a",
     "comentario_evidencias": "eed76873039ffdd218f88ddd",
     "estatus": "e396947e04a2bf57dacde1e3"
+  },
+  "conexiones_entre_cuentas": {
+    "relacion_id": "b12a2c167a62ced566cbd2b8",
+    "relacion": "5ee328fd2c9ab95b6c8e2feb",
+    "cuenta_remota": "4a7e986e6c0a2e0a2384c5e9",
+    "rol_local": "6988aebe0022bcc59e371f7d",
+    "estado": "09d20cd700c0c11b0bcea7e5",
+    "usuario_entrante_id": "944988ae4b8d1206f1cbdd3c",
+    "usuario_entrante": "99e2f8529bf529f035fefd01",
+    "usuario_saliente": "70d9e5440a3a47bb10bb3759",
+    "api_key_saliente": "1b166d72e77fa8aeadcd850e",
+    "email_invitado": "94b4a2ebeae7e3cfe00e423f",
+    "token_hash": "f3496ba46cb7560fad52d0b9",
+    "token_vence": "8ca37bf0eb03c91d61e07d79"
   }
 }

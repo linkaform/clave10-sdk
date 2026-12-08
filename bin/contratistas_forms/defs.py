@@ -164,6 +164,8 @@ FORMS = [
             SEL("perfil_registro", "Perfil de registro", ["Cliente", "Contratista"],
                 help="Con qué perfil se registró la empresa."),
             T("dominio", "Dominio", help="Subdominio reservado (xxx.clave10.com); aún no se configura."),
+            T("cuenta_id", "Cuenta Clave10",
+              help="Número de cuenta de LinkaForm de la empresa cuando usa Clave10; con ella se sincronizan sus contratos entre cuentas."),
             DT("terminos_aceptados_fecha", "Términos aceptados · fecha"),
             T("terminos_version", "Términos aceptados · versión"),
         ],
@@ -288,9 +290,11 @@ FORMS = [
                 T("empleado_ubicacion_id", "Ubicación · id"), T("empleado_ubicacion", "Ubicación"),
                 DATE("empleado_fecha_alta", "Fecha de alta")]),
             RECURRENCIA(),
-            SEL("estatus_manual", "Estatus manual", ["Pausado", "Cancelado"]),
+            SEL("estatus_manual", "Estatus manual", ["Pausado", "Cancelado", "Pendiente"],
+                help="Pendiente = esperando que el contratista acepte (sincronización entre cuentas)."),
             TA("motivo_estatus", "Motivo del estatus"),
-            SEL("estatus", "Estatus", ["Activo", "Por vencer", "En documentación", "Vencido", "Pausado", "Cancelado"],
+            SEL("estatus", "Estatus", ["Activo", "Por vencer", "En documentación", "Vencido", "Pausado", "Cancelado",
+                                      "Pendiente"],
                 help="Lo calcula Clave10."),
             DEC("cumplimiento_pct", "% cumplimiento", help="Lo calcula Clave10."),
             DEC("cumplimiento_contrato_pct", "% cumplimiento · contrato"),
@@ -497,6 +501,33 @@ FORMS.append(
     )
 )
 
+
+# Sincronización entre cuentas (junta 2026-12-03). Una por relación en cada
+# cuenta. La otra cuenta llama al script sync_sdk.py de ésta con el usuario
+# entrante (creado aquí, solo con ese script compartido); ésta llama a la otra
+# con el usuario saliente (creado allá). La API key saliente va cifrada.
+FORMS.append(
+    dict(
+        slug="conexiones_entre_cuentas",
+        name="Conexiones entre cuentas",
+        desc="Conexión con la cuenta de Clave10 de un cliente o contratista: con ella se sincronizan contratos y documentos.",
+        fields=[
+            REF("relacion", "Relación", req=True),
+            T("cuenta_remota", "Cuenta remota", help="Número de cuenta de LinkaForm de la otra empresa; se llena al aceptar."),
+            SEL("rol_local", "Esta cuenta es", ["Cliente", "Contratista"], req=True),
+            SEL("estado", "Estado", ["Invitada", "Aceptada", "Suspendida"], req=True,
+                help="Solo una conexión Aceptada sincroniza."),
+            T("usuario_entrante_id", "Usuario entrante (id)",
+              help="Usuario de esta cuenta con el que llama la otra; lo crea Clave10."),
+            T("usuario_entrante", "Usuario entrante"),
+            T("usuario_saliente", "Usuario saliente", help="Usuario de la otra cuenta con el que esta cuenta la llama."),
+            T("api_key_saliente", "API key saliente (cifrada)", help="Cifrada por Clave10; no se edita a mano."),
+            T("email_invitado", "Correo invitado"),
+            T("token_hash", "Token de invitación (hash)", help="Solo el hash; la liga lleva el token."),
+            DT("token_vence", "Token vence"),
+        ],
+    )
+)
 
 # Campos nuevos en formas EXISTENTES (no se generan completas: se agrega una
 # página al XML que ya vive en addons, sin tocar sus campos).
