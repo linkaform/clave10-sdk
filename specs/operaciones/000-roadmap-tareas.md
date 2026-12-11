@@ -276,7 +276,7 @@ ISO 45001 10.2: después de una acción correctiva se revisa que haya sido efica
 
 | Riesgo | Mitigación |
 | --- | --- |
-| Cada instalación o reinstalación del form Tareas deja el folio sin contador: `xml_to_json` convierte `<suffix />` en None y LinkaForm solo arma el folio con suffix vacío. Varias fases cambian el form | Mientras tanto, re-guardar Options > Folio en LinkaForm tras cada instalación. Arreglar el instalador es una tarea aparte, porque cambia a todos los forms con folio configurado (por ejemplo, `pase_de_entrada` empezaría a numerar) |
+| Cada instalación o reinstalación del form Tareas deja el folio sin contador: `xml_to_json` convierte `<suffix />` en None y LinkaForm solo arma el folio con suffix vacío. Varias fases cambian el form | Mientras tanto, re-guardar Options > Folio en LinkaForm tras cada instalación, con Next = el último folio emitido (el instalador lo deja en 1 y se repetirían los folios que ya existen). Arreglar el instalador es una tarea aparte, porque cambia a todos los forms con folio configurado (por ejemplo, `pase_de_entrada` empezaría a numerar) |
 | `_patch` de Tareas reescribe el registro completo sin comparar versión; con más acciones (pausar, liberar, aprobar) crece el riesgo de pisarse | Control optimista contra `updated_at` desde la 002; el claim usa el patrón atómico de Rondines |
 | Incidencias convive con la app vieja, que sigue escribiendo el grupo "Tareas" de la incidencia | El web manda el grupo intacto; el grupo se muestra solo lectura; la app cambia en la 012 o en un ajuste puntual |
 | Escribir directo a Mongo (claim) no dispara workflows ni deja versión | Igual que `claim_group_rondin`: el `update_one` solo reserva, y el `patch` por API confirma (y reversa si falla) |
