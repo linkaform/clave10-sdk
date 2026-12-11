@@ -175,20 +175,23 @@ descartada  -> (ninguna: final)
   - Solo mientras la tarea está abierta (Asignada, En progreso o En espera). Una Completada o Descartada se queda como está (409).
   - Solo cambia lo que llega. Deja un evento `editada` con los campos que cambiaron y no escribe nada si no cambió ninguno.
 
-**Quién puede hacer qué** (cualquier otro usuario recibe 403):
+**Quién puede hacer qué** (cualquier otro usuario recibe 403, y un supervisor de solo lectura también cuando intenta cambiar algo):
 
-| Acción | Creador | Ejecutor | Supervisor de la ubicación |
-| --- | --- | --- | --- |
-| Ver, comentar | sí | sí | sí |
-| Editar datos | sí | sí | sí |
-| Iniciar, pausar, reanudar, completar | sí | sí | sí |
-| Reasignar | sí | sí | sí |
-| Descartar | no | no | **sí** |
+| Acción | Creador | Ejecutor | Supervisor de la ubicación | Supervisor de solo lectura |
+| --- | --- | --- | --- | --- |
+| Ver | sí | sí | sí | sí |
+| Comentar | sí | sí | sí | no |
+| Editar datos | sí | sí | sí | no |
+| Iniciar, pausar, reanudar, completar | sí | sí | sí | no |
+| Reasignar | sí | sí | sí | no |
+| Descartar | no | no | **sí** | no |
 
 **Supervisor:**
 - Es el usuario que tiene, en el grupo Roles de su registro de *Configuracion Areas y Empleados*, alguno de los roles de "Roles supervisores".
 - Un usuario con rol administrativo (`es_rol_administrativo`, `lkf-sanic-apps/addons/accesos/service.py:6987`) también es supervisor, aunque su rol no esté en la configuración.
-- **Sus ubicaciones** son las de su grupo Áreas en ese mismo registro (`get_ubicaciones_permitidas`, `lkf-sanic-apps/addons/employee/app.py:235`).
+- **Sus ubicaciones** son las de su grupo Áreas en ese mismo registro (`get_ubicaciones_permitidas`, `lkf-sanic-apps/addons/employee/app.py:235`). De ese grupo salen también dos límites, por ubicación y tal como los entrega esa función:
+  - **Permiso.** Si todos sus renglones de la ubicación son de *solo lectura* (`escritura` en falso), la supervisa solo para **ver**: sus tareas le aparecen, pero no las cambia, no las comenta ni las descarta (403). Si además es creador o responsable de una, esa relación vale para lo suyo, salvo descartar, que sigue siendo del supervisor con escritura.
+  - **Áreas.** Si sus renglones de la ubicación traen áreas (`sin_limite` en falso), la supervisa **solo en esas áreas**: no ve las tareas de otra área de la ubicación, y una tarea **sin área** solo la ve quien tiene la ubicación completa.
 - Hoy la lectura de roles vive en Accesos (`get_roles_usuario`, `lkf-sanic-apps/addons/accesos/service.py:721`). Esta spec la reutiliza desde Tareas sin cambiar su comportamiento en Accesos. Por ejemplo, se sube a `Employee` y Accesos la sigue llamando igual.
 
 **Responsable:**
@@ -196,6 +199,7 @@ descartada  -> (ninguna: final)
 - Solo puede serlo un empleado con la key `operaciones`. `get_tarea_options` ofrece solo a esos; la consulta es la misma que usa `list_users_menu_items` (`addons/modules/base/items/scripts/Base/menus_admin.py:398`).
 - Crear, editar o reasignar a alguien sin la key se rechaza con 400.
 - Así nadie recibe una tarea que no puede ver. Quien no usa la web, como un guardia, podrá recibir tareas cuando llegue la app móvil (012), que revisará esta regla.
+- Los catálogos Empleados y Especialidades se leen con la credencial de la cuenta **solo en nombre de quien tiene la key `operaciones` o es administrador**; quien no, los lee con su propio JWT y la plataforma decide qué ve. Del empleado, `get_tarea_options` regresa solo `user_id` y `name`: ninguna pantalla pide su correo.
 
 Rutas en `lkf-sanic-apps` y opciones de `tareas_sdk.py`. Esta spec agrega o cambia:
 
@@ -203,9 +207,10 @@ Rutas en `lkf-sanic-apps` y opciones de `tareas_sdk.py`. Esta spec agrega o camb
 list_tareas        + locations[] (ubicaciones del header); facets nuevos: type, location, area, specialty
 get_tarea          + type, root_cause, location, area, specialty, taken_at, paused_since,
                      paused_seconds, wait_reason, next_review, discard_reason, discard_justification,
-                     closing_photos, events[], can { start, pause, resume, complete, discard, reassign, edit }
+                     closing_photos, events[], can { start, pause, resume, complete, discard, reassign,
+                     edit, comment }
 get_tarea_options  + types, locations (las del usuario), areas por ubicación, specialties,
-                     wait_reasons, discard_reasons, is_supervisor
+                     wait_reasons, discard_reasons, is_supervisor; users { user_id, name } sin correo
 create_tarea       + type, root_cause, location (req.), area, specialty
 update_tarea       + type, root_cause, location, area, specialty
 start_tarea        { id, comment? }
@@ -323,6 +328,17 @@ llaman sin revisar antes quién las usa.
     - Commit y push en cada submódulo (`addons`, `lkf-sanic-apps` y su `app/modules`, `clave10`) y luego los punteros del paraguas. Las pruebas del paso 11 viven en `addons/test/sdk_testing`, que es **otro repo** (submódulo de `addons`): se commitean y se pushean ahí primero, y después sube el puntero en `addons`.
     - El registro de permisos de menús vive en otro repo: `base_utils.py` de `addons/modules`, que hoy está en la rama de la cuenta (`seguridad`). Ese cambio se commitea en `master` de `modules` y las ramas de cuenta lo traen con su merge; no va en la rama `operaciones-tareas`.
     - Verificar con `git submodule foreach 'git log --oneline @{u}..HEAD'`.
+13. **Permisos del supervisor y credencial de la cuenta** (los hallazgos del review de seguridad de los commits del paso 12).
+    - **Credencial de la cuenta.** `_catalog_rows` la usa solo en nombre de quien tiene la key `operaciones` o es administrador; quien no, lee con su propio JWT. `get_tarea_options` deja de regresar el correo de los empleados y el tipo del front (`TareaOptions.users`) lo pierde.
+    - **Supervisor.** `_actor` guarda, por ubicación, el permiso (`escritura`) y las áreas (`sin_limite`, `areas`) que entrega `get_ubicaciones_permitidas`. `_relation` suma `viewer` (supervisa solo para ver), `_visible_match` acota por ubicación y área, y `_can` suma `comment`.
+    - **Un solo freno de escritura.** `_patch` escribe con el JWT de la cuenta, así que el permiso que se revisa antes es lo único que separa a quien solo ve de quien cambia. Las seis acciones, editar y comentar pasan por `_get_record(write=True)`, que rechaza con 403 a quien solo ve; el permiso no se reparte por método.
+    - **Panel.** Sin `can.comment` oculta el cuadro de comentarios y avisa que es de solo lectura; los botones de acción ya dependían de `can`.
+    - **Commits.** Aparte, encima de los del paso 12 y antes del push, con los punteros del paraguas registrados de nuevo. Los commits del paso 12 no se reescriben.
+    - Cómo quedó (backend, `lkf-sanic-apps/addons/operaciones/app.py`): `_actor` regresa también `scope` (`_scope` lo arma desde `get_ubicaciones_permitidas`: por ubicación, `write` y `areas`, con `None` para toda la ubicación) y `_supervision` dice si quien llama supervisa un lugar para actuar (`write`), solo para ver (`read`) o no lo supervisa. `_relation` regresa `viewer` además de `creator`, `executor` y `supervisor`; `_acts` (creador, responsable o supervisor con escritura) decide quién cambia la tarea, y `_can` suma `comment`. `_visible_match` arma, con `_supervised_clauses`, una cláusula con las ubicaciones completas y una por cada ubicación con áreas limitadas. `_get_record(write=True)` lo piden `_guard` (las seis acciones), `update_tarea` y `add_comment`; `_not_supervisor(actor, rel)` dice "solo lectura" cuando es el caso. `_catalog_rows` usa la credencial de la cuenta solo si `_may_use_account_jwt` (tiene la key o es administrador), y `get_tarea_options` regresa los empleados como `{user_id, name}`.
+    - Cómo quedó (front): `TareaCan.comment` y `TareaOptions.users` sin `email`; el panel oculta el cuadro de comentarios y avisa "Solo lectura" cuando `can.comment` es falso. Lo que era `canComment` (hay algo que enviar) se llama `hasCommentContent` para no confundirlo con el permiso.
+    - Prueba (hecha): 172 unitarias pasan (las 134 del paso 11 y 38 nuevas): el alcance por ubicación (6), la relación con la tarea (de 8 a 16 casos: solo lectura, áreas limitadas, tarea sin área), el filtro de la lista con áreas limitadas, `can.comment` por relación, el 403 de las ocho escrituras para un supervisor de solo lectura, el creador que además es de solo lectura (cambia lo suyo y no descarta), la credencial de la cuenta (con key, administrador y ninguno de los dos) y `get_tarea_options` sin correo. Se rompió `app.py` a propósito 16 veces, una a la vez (cada escritura sin su freno, el alcance sin permiso o sin áreas, una tarea sin área para un limitado, `sin_limite` que no gana, un permiso que no se entiende como escritura, quien solo ve como quien actúa, `comment` siempre en `can`, la credencial a cualquiera o solo por la key, el correo de vuelta): cada cambio hizo fallar al menos una prueba y `app.py` se restauró idéntico. `tsc` y `next lint` limpios.
+    - Prueba en vivo (seguridad, con Sanic reiniciado): con las 17 tareas de la cuenta y alcances armados a mano para un usuario sin tareas propias, el filtro de la lista y la relación coinciden en todos los casos: Monterrey completo ve 14 y actúa en 14; en solo lectura ve 14 y no actúa en ninguna; limitado a Andén 1 ve 4 (las 10 sin área no entran); limitado a un área sin tareas, 0; Monterrey completo y Durango limitado a una caseta, 15; un no supervisor, 0. `get_tarea_options` regresa cada empleado solo con `user_id` y `name`. En el navegador el panel de una tarea con el usuario de la cuenta sigue mostrando el cuadro de comentarios; con la respuesta de `get_tarea` cambiada a mano para que `can` vaya todo en falso muestra el aviso de solo lectura y no el cuadro.
+    - Lo que se vio con datos reales: el usuario de la cuenta de prueba (id 10, administrador) tiene en Configuración de áreas y empleados Monterrey limitado a cuatro casetas (sin Andén 1) y Durango en solo lectura. Con la regla nueva ya no supervisa las tareas de Monterrey que están en Andén 1 o no traen área, ni descarta las de Durango; las sigue viendo y cambiando porque las creó él. No se tocó su configuración. Ver la pregunta abierta.
 
 ## Criterios de aceptación
 
@@ -332,9 +348,12 @@ llaman sin revisar antes quién las usa.
 - [ ] El Área del Lugar ofrece las áreas marcadas con "Utilizar Area en: Tareas"; en una ubicación sin áreas marcadas, ofrece todas.
 - [ ] El selector de Responsable solo ofrece empleados con la key `operaciones`. Crear, editar o reasignar a alguien sin la key se rechaza con 400.
 - [ ] Un usuario con la key que no es el dueño de la cuenta (Pedro Parmo en seguridad) recibe compartidas la forma y los catálogos de Tareas, ve el selector de Responsable con los empleados que tienen la key, y puede crear, reasignar y comentar con su propio JWT.
-- [ ] Un usuario con rol administrativo supervisa (ve, reasigna y descarta) las tareas de sus ubicaciones sin estar en la configuración.
+- [ ] Un usuario con rol administrativo supervisa (ve, reasigna y descarta) las tareas de su alcance (sus ubicaciones y, donde tiene áreas limitadas, esas áreas) sin estar en la configuración.
 - [ ] El creador y el ejecutor ven la tarea; el supervisor la ve si su ubicación está entre las suyas; un tercero no la ve y recibe 403 en `get_tarea` y en las acciones.
 - [ ] Un supervisor no ve las tareas de una ubicación que no es suya, salvo que sea creador o ejecutor.
+- [ ] Un supervisor con permiso de solo lectura en la ubicación ve sus tareas, pero no puede cambiarlas, comentarlas ni descartarlas (403), y el panel no le ofrece acciones ni cuadro de comentarios.
+- [ ] Un supervisor con áreas limitadas en la ubicación solo ve las tareas de esas áreas; una tarea sin área solo la ve quien tiene la ubicación completa.
+- [ ] Quien no tiene la key `operaciones` ni rol administrativo no recibe empleados ni especialidades leídos con la credencial de la cuenta, y `get_tarea_options` no regresa correos.
 - [ ] La lista respeta las ubicaciones elegidas en el header.
 - [ ] Iniciar llena `Tomada en` solo la primera vez.
 - [ ] Pausar sin motivo o sin próxima revisión se rechaza; pausar bien llena Pausada desde y deja evento `pausada` con motivo y fecha.
@@ -373,7 +392,7 @@ llaman sin revisar antes quién las usa.
 - **Sí (2026-12-11):** el lugar acepta **cualquier área de la ubicación**, esté o no marcada para Tareas, y el backend **no exige** que la ubicación sea de las del usuario. **No** limitarlo a las áreas marcadas: las tareas que lleguen de otros módulos (004) traen la del origen.
 - **Sí (2026-12-11):** al descartar desde En espera **no se suma** la última pausa a Tiempo pausado, como dice la regla de Descartar. La 010 deberá usar Fecha cierre menos Pausada desde para ese tramo.
 - **Sí (2026-12-11, paso 7):** la key `operaciones` comparte, en `key_permits` de `base_utils.py`, la forma Tareas, los catálogos Empleados, Áreas de las Ubicaciones y Especialidades, y el script `tareas_sdk`. **No** la forma Configuración de Tareas (la edita quien administra la cuenta y Sanic la lee de la base) ni se registra por nombre de menú: así lo recibe solo quien tiene la key, que es la regla de acceso a Tareas.
-- **Sí (2026-12-11, paso 7):** Sanic lee los catálogos Empleados y Especialidades **con el JWT de la cuenta**, no con el de quien llama, aunque estén compartidos. **No** depender de lo que tenga compartido cada usuario: hasta que se reaplican los permisos de su menú el selector de responsables salía vacío y asignar fallaba con un mensaje equivocado. Solo se regresan los empleados con la key y los nombres de las especialidades.
+- **Sí (2026-12-11, paso 7):** Sanic lee los catálogos Empleados y Especialidades **con el JWT de la cuenta**, no con el de quien llama, aunque estén compartidos. **No** depender de lo que tenga compartido cada usuario: hasta que se reaplican los permisos de su menú el selector de responsables salía vacío y asignar fallaba con un mensaje equivocado. Solo se regresan los empleados con la key y los nombres de las especialidades. (Acotado en el paso 13: solo en nombre de quien tiene la key o es administrador.)
 - **Sí (2026-12-11, paso 5):** las tareas de prueba de la 001 se migraron **todas a Planta Monterrey**, la ubicación por defecto del usuario que las creó. **No** repartidas entre ubicaciones: no hay dato que diga a cuál pertenece cada una, y las TA-00012 a TA-00018 ya cubren Durango y Guadalajara.
 - **Sí (2026-12-11, paso 5):** las dos que estaban En proceso quedan En progreso **sin Tomada en**: nunca se supo cuándo se tomaron, y la 002 solo la llena al iniciar. **No** se inventa una fecha.
 - **Sí (2026-12-11, paso 8):** la ubicación por defecto del alta es la primera del header que el usuario puede usar; sin header, la única que tenga; con varias, **sin default**. **No** la primera de la lista: dejaría una tarea en una ubicación que nadie eligió.
@@ -388,10 +407,20 @@ llaman sin revisar antes quién las usa.
 - **Sí (2026-12-11, paso 11):** las pruebas corren en el back de **Sanic** (`./lkf test sanic`) y llevan `back("sanic")`; en addons salen SKIPPED. **No** en el contenedor de `./lkf start test`, como decía el plan: esa imagen es la de addons y la clase `Tareas` no existe ahí (el mismo caso de Base y Usuarios).
 - **Sí (2026-12-11, paso 11):** la matriz de transiciones se compara contra **una tabla escrita aparte** en `tareas_data.py`, la de la spec. **No** contra `ACTION_FROM`: lo esperado no puede salir del código que se prueba, o la prueba no vería un error que ya esté en él.
 - **Sí (2026-12-11, paso 11):** `test_unit_cases.py` tiene **10 pruebas**, el máximo de la plantilla, y las demás van en otros archivos de `unit/`, que se corren a mano. Sus `C10_TRIGGERS` listan todos los métodos de escritura del servicio, aunque algunos los pruebe otro archivo: así cualquier cambio ahí dispara los principales.
+- **Sí (2026-12-11, paso 13):** el supervisor respeta el **permiso y las áreas** de su registro en *Configuracion Areas y Empleados*, no solo sus ubicaciones (como decía la primera versión de esta spec). `get_ubicaciones_permitidas` ya entrega `escritura` y `areas`/`sin_limite` por ubicación; ignorarlos le daba a un supervisor de solo lectura el poder de descartar y a uno limitado a ciertas áreas el de ver y descartar las de toda la ubicación.
+- **Sí (2026-12-11, paso 13):** un supervisor de **solo lectura ve** las tareas de su ubicación pero no las cambia, comenta ni descarta (403). **No** esconderle las tareas: leer es lo que su permiso le da. Si es creador o responsable de una, esa relación vale para lo suyo, salvo descartar. Para que el panel lo sepa, `can` suma `comment` y el panel oculta el cuadro de comentarios.
+- **Sí (2026-12-11, paso 13):** con áreas limitadas, una tarea **sin área** solo la ven los supervisores con la ubicación completa. **No** mostrársela a los limitados: una tarea sin área es de la ubicación entera, no de una de sus áreas.
+- **Sí (2026-12-11, paso 13):** el permiso de escritura se toma **por ubicación**, como lo entrega `get_ubicaciones_permitidas` (`escritura` es falso solo si todos los renglones de esa ubicación son de solo lectura). **No** por área: esa función no lo distingue y cambiar su resultado alcanzaría a Accesos.
+- **Sí (2026-12-11, paso 13):** el selector de Ubicación y Área del **alta no cambia**: ofrece las ubicaciones del usuario y las áreas de Tareas de cada una, sin acotarlas por permiso ni por áreas. **No** en este paso: el alta sigue la decisión de que el backend no exige la ubicación del usuario.
+- **Sí (2026-12-11, paso 13):** la credencial de la cuenta lee los catálogos **solo en nombre de quien tiene la key `operaciones` o es administrador**; quien no, lee con su propio JWT. **No** validar la key en la ruta: sigue valiendo la decisión de la 001 (el backend solo exige JWT, como en `admin_users`). Lo que se acota es la credencial, no el acceso a la ruta.
+- **Sí (2026-12-11, paso 13):** `get_tarea_options` **no regresa el correo** de los empleados. **No** regresar lo que ninguna pantalla pide.
+- **No (2026-12-11, paso 13):** exigir que la ubicación de una tarea nueva, o a la que se cambia una existente, sea de las del usuario (lo pidió el review de seguridad). **Sigue valiendo** la decisión del 2026-12-11: las tareas de otros módulos (004) traen la del origen. Queda como riesgo, abajo, para que la 004 lo revise.
 
 ## Preguntas abiertas
 
-Ninguna. Las seis se resolvieron el 2026-12-10 y están en "Decisiones tomadas y descartadas".
+1. **¿El rol administrativo queda exento de los límites de áreas y del permiso de solo lectura?** Hoy no: un administrador supervisa solo su alcance, como cualquier supervisor. En seguridad el usuario de la cuenta (id 10) tiene Monterrey limitado a cuatro casetas y Durango en solo lectura, así que no supervisa las tareas de Monterrey en Andén 1 ni las que no traen área (las sigue viendo y cambiando como creador). Dos caminos: (a) dejarlo así y ajustar su registro en Configuración de áreas y empleados (agregarle Andén 1, o una ubicación sin límite de áreas), o (b) eximir al administrador, que vería y descartaría en todas sus ubicaciones. Se decide antes de verificar los criterios de aceptación, porque cambia cómo se prueba el descarte con esa cuenta.
+
+Las seis anteriores se resolvieron el 2026-12-10 y están en "Decisiones tomadas y descartadas".
 
 ## Riesgos identificados
 
@@ -413,6 +442,10 @@ Ninguna. Las seis se resolvieron el 2026-12-10 y están en "Decisiones tomadas y
 | Correr las pruebas de Sanic pide la imagen `linkaform/sanic-app:test` (develop más pytest), que no estaba en la máquina | Se armó con `cd lkf-sanic-apps && ./lkf build test`: solo suma pytest a la imagen local de develop y no toca ningún repo. Sin ella el runner avisa "falta la imagen" con ese mismo comando |
 | Si la cuenta no tiene configuración de menús, nadie tiene la key y el selector de Responsable sale vacío | Sin la key tampoco se entra a Tareas, así que no hay a quién mostrarle el selector; se documenta |
 | Tareas solo funcionaba para el dueño de la cuenta: `operaciones` no estaba en el registro de permisos, así que a un usuario con la key no se le compartían la forma Tareas ni los catálogos (visto con el JWT de Miguel Hidalgo: `get_tarea_options` regresaba `users: []` y reasignar fallaba) | Se registra `operaciones` en `key_permits` (`addons/modules/base/items/scripts/Base/base_utils.py`) y Sanic lee los catálogos con la cuenta. Quien ya tenía la key debe reaplicar los permisos de su menú (guardar su asignación de nuevo o reaplicar todos desde Administración de menús). En producción `tareas_sdk` debe estar instalado como script para que su id se comparta; donde no lo está el id se omite y solo se avisa. El registro vive en el repo `modules`, que tiene una rama por cuenta |
+| Quien tiene la key puede crear una tarea en una ubicación que no es suya, o cambiar una a otra (el backend solo valida que la ubicación y el área existan) | Decisión del 2026-12-11: las tareas de otros módulos (004) traen la ubicación del origen. No da acceso a ver lo ajeno (la visibilidad no cambia), pero sí a poner una tarea en la lista de otra planta. La 004, que define qué ubicaciones usa cada origen, decide si el alta y el cambio de ubicación se acotan a las del usuario o a las que supervisa |
+| `escritura` y `sin_limite` se calculan por ubicación, no por área: un supervisor con un área de solo lectura y otra de escritura en la misma ubicación cuenta como de escritura en las dos | Es lo que entrega `get_ubicaciones_permitidas`, el mismo cálculo que usa Accesos. Si una cuenta necesita distinguirlo, se amplía esa función (con la prueba de Accesos) y no se duplica el cálculo en Tareas |
+| Con áreas limitadas, una tarea sin área desaparece para el supervisor limitado | Es la regla elegida (ver Decisiones). Quien use áreas limitadas debe crear las tareas con área; el alta la sigue permitiendo vacía porque las tareas de otros módulos (004) heredan la del origen |
+| `_patch` escribe con el JWT de la cuenta, así que el permiso que se revisa antes es el único freno: un método de escritura nuevo que no pase por `_get_record(write=True)` dejaría escribir a quien solo ve | Un solo camino para leer un registro que se va a cambiar, y una prueba que recorre los métodos de escritura con un supervisor de solo lectura y espera 403 en cada uno |
 
 ## Lo que **no** está en esta spec
 
