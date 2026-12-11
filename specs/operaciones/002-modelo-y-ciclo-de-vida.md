@@ -1,6 +1,6 @@
 # SPEC operaciones-002 — Tareas: modelo operativo y ciclo de vida
 
-> **Status:** Borrador
+> **Status:** Approved
 > **Depends on:** operaciones-001 (implementada en la rama `operaciones-tareas`)
 > **Date:** 2026-12-10
 > **Objective:** Llevar el form y el flujo de Tareas al modelo de la spec fuente ([`fuentes/modulo-tareas-clave10.md`](fuentes/modulo-tareas-clave10.md)):
