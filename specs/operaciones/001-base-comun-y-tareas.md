@@ -152,7 +152,7 @@ En back trata de reutilizar pero siempre pensando en backwards compatibliy y cui
 
 - [x] `/dashboard/operaciones/tareas` carga sin errores en consola y lista tareas con paginación de 20.
 - [x] Un usuario sin la key `operaciones` no accede a la ruta.
-- [ ] Crear una tarea desde el modal deja estatus `pendiente`, prioridad elegida, creador igual al usuario del JWT, `origen_tipo = manual` y un folio `TA-NNNNN` consecutivo.
+- [x] Crear una tarea desde el modal deja estatus `pendiente`, prioridad elegida, creador igual al usuario del JWT, `origen_tipo = manual` y un folio `TA-NNNNN` consecutivo.
 - [x] Crear una tarea sin título o sin responsable se rechaza con mensaje.
 - [x] El creador y el responsable ven la tarea en su lista; un tercer usuario no la ve.
 - [x] Un tercer usuario que llama `get_tarea`, `update_tarea`, `change_status` o `add_comment` sobre esa tarea recibe 403.
@@ -178,9 +178,9 @@ En back trata de reutilizar pero siempre pensando en backwards compatibliy y cui
 - Subida desde Chrome de fotos (PNG y JPG), video de 5 s, PDF y CSV, al crear la tarea y en comentarios: solo foto, solo video, solo documento, y texto con foto y documento. El video de 70 s se rechaza, y Editar conserva las evidencias y deja quitar una.
 - Dos pestañas sobre la misma tarea: la que tiene el estatus viejo recibe 409 y su panel se recarga.
 - Un usuario sin la key `operaciones` (Miguel Hidalgo) no ve "Operaciones" en el menú. Si abre la URL directo, regresa a Inicio con "No tienes acceso a esta sección." y no se pide ninguna tarea al backend.
+- Folio: la reinstalación del form lo había roto (la tarea creada en el navegador salió con `74429160-10`). Tras volver a guardar Options > Folio en LinkaForm, dos tareas nuevas salieron `TA-00010` y `TA-00011`. La anterior con folio TA era `TA-00004`.
 
-Quedan pendientes:
-- **Folio `TA-NNNNN` consecutivo:** la última reinstalación del form lo rompió; la tarea creada en el navegador salió con `74429160-10`. Falta volver a guardar Options > Folio en LinkaForm y crear una tarea.
+Queda pendiente:
 - **Push y revisión de los submódulos:** se hace al pushear.
 
 Con eso la spec pasa a **Implemented**.

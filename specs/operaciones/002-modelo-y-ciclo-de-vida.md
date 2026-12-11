@@ -84,7 +84,7 @@ Se quedan como están
 Cambian
   Estatus          asignada | en_progreso | en_espera | completada | descartada   (default asignada)
                    antes: pendiente | en_proceso | completada | cancelada
-  Fecha compromiso date -> datetime
+  Fecha compromiso date -> datetime; sigue opcional y la pone a mano quien crea, hasta el SLA (007)
   Fecha cierre     date -> datetime; la fija el backend al pasar a Completada o Descartada
   Comentarios      el grupo agrega Evento (select) y Detalle (texto JSON); ver "Eventos"
 
@@ -93,8 +93,8 @@ Nuevos
   Causa raíz       texto largo ("¿Qué la causó?")
   Lugar            bloque de catálogo Áreas de las Ubicaciones (módulo location), igual al
                    "Lugar del incidente" de Incidencias: Ubicación (663e5c57f5b8a7ce8211ed0b)
-                   requerida y Área opcional
-  Especialidad     catálogo nuevo Especialidades (módulo operaciones)
+                   requerida y Área opcional, solo de las áreas marcadas para Tareas
+  Especialidad     catálogo nuevo Especialidades (módulo operaciones), opcional
   Tomada en        datetime; la primera vez que la tarea pasa a En progreso
   Pausada desde    datetime; se llena al pausar y se limpia al reanudar
   Tiempo pausado   entero en segundos, default 0; al reanudar suma (ahora - pausada desde)
@@ -108,7 +108,13 @@ Nuevos
 **Catálogo Especialidades** (`operaciones/items/catalogs/`):
 - Un campo Especialidad, más Estatus activa/inactiva.
 - La semilla sigue el patrón `*_data.xml` (mapping + spreadsheet), como `base/items/catalogs/Base/rol_data.xml`.
-- Semilla propuesta: Mantenimiento, Obra Civil, Soldadura, Pintura, Eléctrico, Sistemas, Limpieza, Seguridad Patrimonial y EHS.
+- Semilla: Mantenimiento, Obra Civil, Soldadura, Pintura, Eléctrico, Sistemas, Limpieza, Seguridad Patrimonial y EHS.
+- La hoja de la semilla se crea en Google Sheets con las columnas Especialidad y Estatus, compartida por enlace como la de Rol.
+
+**Áreas para Tareas.** El campo "Utilizar Area en" del form Áreas de las Ubicaciones (`location/items/forms/Ubicaciones/areas_de_las_ubicaciones.xml:1323`) y de su catálogo:
+- Gana la opción `tareas`, junto a `incidencias`.
+- El Área del Lugar solo ofrece las áreas marcadas para Tareas, igual que Incidencias con las suyas.
+- Cada cuenta marca sus áreas. Si no marca ninguna, el selector de Área sale vacío; como el Área es opcional, no bloquea el alta.
 
 **Form Configuración de Tareas** (`operaciones/items/forms/Operaciones/`):
 - Un registro por cuenta.
@@ -174,8 +180,15 @@ descartada  -> (ninguna: final)
 
 **Supervisor:**
 - Es el usuario que tiene, en el grupo Roles de su registro de *Configuracion Areas y Empleados*, alguno de los roles de "Roles supervisores".
+- Un usuario con rol administrativo (`es_rol_administrativo`, `lkf-sanic-apps/addons/accesos/service.py:6987`) también es supervisor, aunque su rol no esté en la configuración.
 - **Sus ubicaciones** son las de su grupo Áreas en ese mismo registro (`get_ubicaciones_permitidas`, `lkf-sanic-apps/addons/employee/app.py:235`).
 - Hoy la lectura de roles vive en Accesos (`get_roles_usuario`, `lkf-sanic-apps/addons/accesos/service.py:721`). Esta spec la reutiliza desde Tareas sin cambiar su comportamiento en Accesos. Por ejemplo, se sube a `Employee` y Accesos la sigue llamando igual.
+
+**Responsable:**
+- En pantalla se sigue llamando "Responsable". En el modelo es el ejecutor.
+- Solo puede serlo un empleado con la key `operaciones`. `get_tarea_options` ofrece solo a esos; la consulta es la misma que usa `list_users_menu_items` (`addons/modules/base/items/scripts/Base/menus_admin.py:398`).
+- Crear, editar o reasignar a alguien sin la key se rechaza con 400.
+- Así nadie recibe una tarea que no puede ver. Quien no usa la web, como un guardia, podrá recibir tareas cuando llegue la app móvil (012), que revisará esta regla.
 
 Rutas en `lkf-sanic-apps` y opciones de `tareas_sdk.py`. Esta spec agrega o cambia:
 
@@ -213,17 +226,22 @@ llaman sin revisar antes quién las usa.
 ```
 
 1. **Catálogo y configuración (addons).**
-   - Catálogo Especialidades con su semilla, y form Configuración de Tareas, en el módulo `operaciones`, con `install_order`.
-   - Instalar en seguridad y capturar un registro de configuración con un rol supervisor.
-   - Prueba: el catálogo muestra la semilla; el registro de configuración existe.
+   - Catálogo Especialidades con su semilla, y form Configuración de Tareas, en el módulo `operaciones`, con `install_order`. Antes se crea la hoja de la semilla.
+   - Opción `tareas` en "Utilizar Area en" del form y el catálogo Áreas de las Ubicaciones (módulo `location`), subiendo `updated_at` y versión.
+   - Instalar en seguridad, capturar un registro de configuración con un rol supervisor y marcar algunas áreas para Tareas.
+   - Prueba: el catálogo muestra la semilla, el registro de configuración existe y hay áreas con "Utilizar Area en: Tareas".
 2. **Form Tareas (addons).**
    - Campos nuevos y cambiados según el modelo; subir `updated_at` y versión.
    - Reinstalar y **volver a guardar Options > Folio** en LinkaForm.
    - Prueba: capturar una tarea a mano con lugar y especialidad, y que salga con folio TA-.
 3. **Sanic: lectura y permisos.**
-   - Helper de roles reutilizable, `is_supervisor` con sus ubicaciones, y visibilidad creador/ejecutor/supervisor.
+   - Helper de roles reutilizable, `is_supervisor` con sus ubicaciones (el rol administrativo cuenta), y visibilidad creador/ejecutor/supervisor.
    - `locations` del header, facets nuevos, `get_tarea_options` ampliado y el bloque `can`.
-   - Prueba: un supervisor ve las tareas de su ubicación y no las de otra; un tercero recibe 403.
+   - Responsables: `get_tarea_options` solo ofrece empleados con la key `operaciones`, y el backend valida la key al crear, editar y reasignar.
+   - Prueba:
+     - Un supervisor ve las tareas de su ubicación y no las de otra; un tercero recibe 403.
+     - Un admin sin rol configurado ve las de sus ubicaciones.
+     - Miguel Hidalgo, sin la key, no sale en el selector, y asignárselo da 400.
 4. **Sanic: acciones.**
    - `start`, `pause`, `resume`, `complete`, `discard` y `reassign`, con validaciones, tiempos, eventos y control optimista.
    - `create` y `update` con los campos nuevos.
@@ -243,8 +261,9 @@ llaman sin revisar antes quién las usa.
 7. **Front: servicio y hooks.** `tareas-sdk.ts` y `useTareas.ts`, con tipos y mutaciones por acción. La lista manda las ubicaciones del header (`clave10/src/store/useSelectedLocationsStore.ts`).
 8. **Front: modal.**
    - Tipo con 3 botones, con el estilo de `clave10/src/components/modals/add-accion-correctiva.tsx`.
-   - "Agregar qué la causó", Ubicación (default: la primera del header), Área filtrada por ubicación y Especialidad.
-   - Prueba: crear una correctiva con causa, lugar y especialidad.
+   - "Agregar qué la causó", Ubicación (default: la primera del header), Área filtrada por ubicación y por "Utilizar Area en: Tareas", y Especialidad opcional.
+   - Fecha compromiso sigue opcional, ahora con hora.
+   - Prueba: crear una correctiva con causa, lugar y especialidad, y otra sin especialidad ni fecha.
 9. **Front: panel.**
    - Botones según `can`.
    - Diálogos de Pausar (motivo + próxima revisión), Completar ("Subir foto de evidencia y completar" como principal, "Completar sin foto" como secundaria, con `EvidenciaCaptura`) y Descartar (motivo + justificación).
@@ -267,6 +286,10 @@ llaman sin revisar antes quién las usa.
 
 - [ ] El catálogo Especialidades tiene la semilla y el form Configuración de Tareas tiene al menos un rol supervisor en la cuenta de prueba.
 - [ ] Crear una tarea sin ubicación se rechaza; con ubicación, tipo, causa, área y especialidad las guarda y nace en `asignada` con evento `creada`.
+- [ ] Especialidad y Fecha compromiso son opcionales: una tarea sin ellas se crea.
+- [ ] El Área del Lugar solo ofrece áreas marcadas con "Utilizar Area en: Tareas".
+- [ ] El selector de Responsable solo ofrece empleados con la key `operaciones`. Crear, editar o reasignar a alguien sin la key se rechaza con 400.
+- [ ] Un usuario con rol administrativo supervisa (ve, reasigna y descarta) las tareas de sus ubicaciones sin estar en la configuración.
 - [ ] El creador y el ejecutor ven la tarea; el supervisor la ve si su ubicación está entre las suyas; un tercero no la ve y recibe 403 en `get_tarea` y en las acciones.
 - [ ] Un supervisor no ve las tareas de una ubicación que no es suya, salvo que sea creador o ejecutor.
 - [ ] La lista respeta las ubicaciones elegidas en el header.
@@ -295,18 +318,16 @@ llaman sin revisar antes quién las usa.
 - **Sí:** acciones explícitas (`pause_tarea`, `complete_tarea`...) en lugar de un `change_status` genérico, porque cada una lleva datos y permisos distintos.
 - **Sí:** el lugar usa el mismo bloque de catálogo que Incidencias, para que en la 004 la ubicación y el área se hereden sin traducir.
 - **Sí:** el Responsable de la 001 es el ejecutor. No se crea otro campo; la bolsa de la 003 permite que quede vacío.
+- **Sí (2026-12-10):** Especialidad **opcional**, con la semilla propuesta. **No** obligatoria: frenaría el alta y las tareas que lleguen de Incidencias (004), que no traen especialidad.
+- **Sí (2026-12-10):** hasta el SLA (007), la Fecha compromiso sigue **opcional y a mano**, como en la 001.
+- **Sí (2026-12-10):** "Tareas" se agrega a "Utilizar Area en", y el Área solo ofrece las áreas marcadas, como Incidencias. **No** todas las áreas de la ubicación.
+- **Sí (2026-12-10):** en pantalla se queda **"Responsable"**. **No** "Ejecutor", que solo se usa dentro de la spec.
+- **Sí (2026-12-10):** un usuario con **rol administrativo** es supervisor aunque no esté en la configuración. Así un admin no se queda sin ver tareas mientras se configura la cuenta.
+- **Sí (2026-12-10):** solo se asigna a quien tiene la **key `operaciones`**. **No** avisar por correo o push a quien no entra a Tareas (eso es de la 009), ni aceptarlo hasta la 012.
 
-## Preguntas abiertas (resolver antes de aprobar)
+## Preguntas abiertas
 
-1. ¿Especialidad es **obligatoria**, como pide la fuente? Al crear desde Incidencias (004) sería un dato más. ¿La semilla propuesta está bien? ¿Quién crea la hoja de la semilla?
-2. Hasta que llegue el SLA (007), ¿el creador sigue poniendo la **Fecha compromiso** a mano?
-3. ¿Se agrega "Tareas" a "Utilizar Área en" del catálogo de áreas, para ofrecer solo las áreas marcadas para Tareas, como hace Incidencias?
-4. En pantalla, ¿la etiqueta queda **"Responsable"** o pasa a **"Ejecutor"**?
-5. ¿Un rol "admin" (`es_rol_administrativo`, `service.py:6987`) cuenta como supervisor aunque no esté en la configuración?
-6. ¿Se puede asignar una tarea a quien no tiene la key `operaciones`? Hoy el selector ofrece a todos los empleados con usuario (`get_tarea_options`, 19 en seguridad), pero quien no tiene la key no entra a la pantalla de Tareas y nunca ve lo que se le asignó. Por ejemplo, Miguel Hidalgo, probado el 2026-12-10. Opciones:
-   - Ofrecer solo a quien tiene la key.
-   - Avisarle por correo o push al asignarle.
-   - Aceptarlo hasta la app móvil (012).
+Ninguna. Las seis se resolvieron el 2026-12-10 y están en "Decisiones tomadas y descartadas".
 
 ## Riesgos identificados
 
@@ -318,6 +339,9 @@ llaman sin revisar antes quién las usa.
 | Si la cuenta no tiene registro de Configuración de Tareas, nadie es supervisor y nadie puede descartar | El backend responde con un mensaje claro ("Configura los roles supervisores de Tareas") y el panel oculta Descartar |
 | Subir `get_roles_usuario` a un lugar compartido puede alterar a Accesos | Accesos sigue llamando la misma función con la misma firma y resultado; se prueba un check-in de turno después del cambio |
 | El grupo de eventos crece con cada acción y se reescribe completo | El volumen por tarea es bajo; el control optimista evita que dos escrituras se pisen |
+| Una cuenta que no marca áreas para Tareas ve el selector de Área vacío | El Área es opcional y no bloquea el alta; en seguridad se marcan áreas en el paso 1 |
+| Tocar "Utilizar Area en" del módulo `location` puede afectar a Incidencias | Solo se agrega una opción; las áreas ya marcadas para Incidencias no cambian y se prueba el modal de Incidencias después |
+| Si la cuenta no tiene configuración de menús, nadie tiene la key y el selector de Responsable sale vacío | Sin la key tampoco se entra a Tareas, así que no hay a quién mostrarle el selector; se documenta |
 
 ## Lo que **no** está en esta spec
 

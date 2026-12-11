@@ -98,6 +98,7 @@ Spec completa en [`002-modelo-y-ciclo-de-vida.md`](002-modelo-y-ciclo-de-vida.md
   - Asignación Empleado | Rol (Contratista queda para la 011).
   - Estatus **Disponible**.
   - Bolsa = tareas Disponibles cuyo rol está entre los del usuario y cuya ubicación está entre las suyas.
+  - Solo toma de la bolsa quien tiene la key `operaciones`, por la misma regla de la 002 para el Responsable.
   - Tomar tarea: claim atómico. Si otro la tomó primero, regresa **409** y la lista se refresca.
   - Liberar a la bolsa, con comentario obligatorio: desde Asignada o En progreso, solo si la tarea tiene rol.
   - Reanudar una tarea En espera de vuelta a la bolsa (el `devolver_al_pool` de la fuente), además de reanudarla con el mismo ejecutor.
