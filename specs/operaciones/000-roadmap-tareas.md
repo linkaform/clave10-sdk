@@ -99,7 +99,10 @@ Spec completa en [`002-modelo-y-ciclo-de-vida.md`](002-modelo-y-ciclo-de-vida.md
   - Estatus **Disponible**.
   - Bolsa = tareas Disponibles cuyo rol está entre los del usuario y cuya ubicación está entre las suyas.
   - Tomar tarea: claim atómico. Si otro la tomó primero, regresa **409** y la lista se refresca.
-  - Liberar a la bolsa, con comentario obligatorio.
+  - Liberar a la bolsa, con comentario obligatorio: desde Asignada o En progreso, solo si la tarea tiene rol.
+  - Reanudar una tarea En espera de vuelta a la bolsa (el `devolver_al_pool` de la fuente), además de reanudarla con el mismo ejecutor.
+  - Supervisor: asignar directo una tarea Disponible a una persona, y descartarla desde Disponible.
+  - Eventos `tomada` y `liberada`, que usa la métrica de tareas liberadas (010).
   - Vistas **Disponibles** (tarjetas con "Tomar tarea") y **Mis tareas** (acciones rápidas).
 - **Reutiliza:**
   - El patrón de `claim_group_rondin`.
@@ -109,7 +112,7 @@ Spec completa en [`002-modelo-y-ciclo-de-vida.md`](002-modelo-y-ciclo-de-vida.md
 - **Criterio de la fuente (CA-01):** dos usuarios con el mismo rol y ubicación toman la misma tarea a la vez. Solo uno queda como ejecutor; el otro recibe 409.
 - **Preguntas:**
   - ¿También "asignar al responsable en turno", con `get_active_guards_in_location` (`service.py:495`)?
-  - ¿Una tarea de rol se puede asignar directo a una persona sin pasar por la bolsa?
+  - Al crear, ¿una tarea de rol se puede asignar directo a una persona sin pasar por la bolsa?
 
 ### 004 — Crear desde Incidencias y otros módulos
 
@@ -134,6 +137,7 @@ Spec completa en [`002-modelo-y-ciclo-de-vida.md`](002-modelo-y-ciclo-de-vida.md
 - **Preguntas:**
   - Quien ve la incidencia, ¿ve todas sus tareas o solo las suyas? La recomendación es todas, solo para leer.
   - ¿Rondines, Auditorías e Inspecciones entran en la misma spec o una por módulo?
+  - Al crear desde Incidencias, ¿qué va en Título? La fuente solo tiene descripción, y el modal de Incidencias solo pide "Tarea".
   - ¿Qué pasa con el form "Acciones Correctivas" de inspección hotelera (`addons/lkf_addons/addons/inspeccion_hoteleria/items/forms/Auditorias/acciones_correctivas.xml`, sin script)?
 
 ### 005 — Verificación de eficacia de correctivas
@@ -171,7 +175,7 @@ ISO 45001 10.2: después de una acción correctiva se revisa que haya sido efica
     - tiempo máximo de adopción (min)
     - tiempo de resolución (h)
   - Fechas:
-    - **Fecha objetivo SLA**: calculada al crear e inmutable.
+    - **Fecha objetivo SLA**: calculada al crear e inmutable. El modal la muestra en solo lectura en cuanto se elige la prioridad.
     - Fecha compromiso: arranca igual a la objetivo.
     - El creador no impone fechas; un supervisor sí.
   - Reprogramación:

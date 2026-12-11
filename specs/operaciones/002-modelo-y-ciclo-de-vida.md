@@ -55,6 +55,7 @@ Todavía no hay bolsa (llega en la 003): en esta spec toda tarea tiene ejecutor.
   - El panel tiene acciones por estatus con sus diálogos e historial con eventos.
   - La lista gana columnas y filtros nuevos.
 - **Migración** de las tareas de prueba de la cuenta seguridad.
+- **Pruebas automatizadas** de la tabla de transiciones y de los permisos, como pide la fuente (Fase 2).
 
 **Fuera de alcance (fases del roadmap):**
 
@@ -254,7 +255,11 @@ llaman sin revisar antes quién las usa.
     - Columnas Tipo, Lugar y Especialidad; badges de los estatus nuevos; "En espera" muestra la próxima revisión.
     - Filtros de tipo, ubicación, área y especialidad en chips y panel lateral.
     - Prueba: filtrar por especialidad y por ubicación del header.
-11. **Commits.**
+11. **Pruebas automatizadas.**
+    - Unitarias en `addons/test/sdk_testing/operaciones/`, siguiendo `base/usuarios/unit/` y `_test_template/`, con la marca `unit`: no requieren conexión.
+    - Cubren cada transición válida e inválida, quién puede hacer cada acción (incluido descartar solo el supervisor), las validaciones de pausar y descartar, la suma del tiempo pausado y el rechazo por `updated_at` viejo.
+    - Prueba: `pytest operaciones/ -m unit -v` pasa dentro del contenedor de pruebas (`./lkf start test`).
+12. **Commits.**
     - Commit y push en cada submódulo (`addons`, `lkf-sanic-apps` y su `app/modules`, `clave10`) y luego los punteros del paraguas.
     - Verificar con `git submodule foreach 'git log --oneline @{u}..HEAD'`.
 
@@ -276,6 +281,7 @@ llaman sin revisar antes quién las usa.
 - [ ] El panel muestra solo los botones que permite `can`, y el Historial muestra cada evento con su detalle.
 - [ ] Los filtros de tipo, ubicación, área y especialidad funcionan en chips y en el panel lateral.
 - [ ] Las tareas de prueba migradas muestran estatus nuevos y conservan sus comentarios.
+- [ ] Las pruebas unitarias de transiciones y permisos (`pytest operaciones/ -m unit` en `addons/test/sdk_testing`) pasan.
 - [ ] `git submodule foreach 'git log --oneline @{u}..HEAD'` regresa vacío antes de pushear el paraguas.
 
 ## Decisiones tomadas y descartadas
@@ -297,6 +303,10 @@ llaman sin revisar antes quién las usa.
 3. ¿Se agrega "Tareas" a "Utilizar Área en" del catálogo de áreas, para ofrecer solo las áreas marcadas para Tareas, como hace Incidencias?
 4. En pantalla, ¿la etiqueta queda **"Responsable"** o pasa a **"Ejecutor"**?
 5. ¿Un rol "admin" (`es_rol_administrativo`, `service.py:6987`) cuenta como supervisor aunque no esté en la configuración?
+6. ¿Se puede asignar una tarea a quien no tiene la key `operaciones`? Hoy el selector ofrece a todos los empleados con usuario (`get_tarea_options`, 19 en seguridad), pero quien no tiene la key no entra a la pantalla de Tareas y nunca ve lo que se le asignó. Por ejemplo, Miguel Hidalgo, probado el 2026-12-10. Opciones:
+   - Ofrecer solo a quien tiene la key.
+   - Avisarle por correo o push al asignarle.
+   - Aceptarlo hasta la app móvil (012).
 
 ## Riesgos identificados
 
