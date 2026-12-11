@@ -1,6 +1,6 @@
 # SPEC operaciones-001 — Módulo Operaciones: base común y Tareas
 
-> **Status:** Borrador
+> **Status:** Approved
 > **Depends on:** ninguna (sigue el patrón de SPEC usuarios-001 y usuarios-002)
 > **Date:** 2026-10-27
 > **Objective:** Crear el módulo Operaciones con su base común de campos y el primer tipo de registro, Tarea, con pantalla de lista, panel de detalle, alta, edición, cambio de estatus y comentarios en clave10.
@@ -13,7 +13,14 @@ El módulo Operaciones llevará el control de actividades operativas con cuatro 
 
 La Tarea va primero porque es la unidad mínima de trabajo: no involucra activos, materiales ni firma, y no depende de ningún otro tipo. Al construirla se fija la base común (folio, creador, responsable, fechas, estatus, prioridad, evidencias, comentarios, origen) que reutilizarán las specs siguientes.
 
-Plan de specs del módulo (carpeta `specs/operaciones/`):
+> **Actualización 2026-12-10.** El plan de specs de abajo lo reemplaza el roadmap [`000-roadmap-tareas.md`](000-roadmap-tareas.md), que sale de la spec fuente [`fuentes/modulo-tareas-clave10.md`](fuentes/modulo-tareas-clave10.md).
+> - Acción Correctiva y Preventiva pasan a ser un **Tipo dentro de Tareas**.
+> - Ticket y Orden de Servicio quedan como specs futuras, que serán orígenes de tareas.
+> - Los números 002 en adelante ahora son las fases del módulo de Tareas.
+>
+> La tabla se conserva solo como historia.
+
+Plan de specs del módulo (carpeta `specs/operaciones/`), versión original:
 
 | Spec | Contenido |
 | --- | --- |
@@ -22,7 +29,7 @@ Plan de specs del módulo (carpeta `specs/operaciones/`):
 | 003 | Acción Correctiva |
 | 004 | Orden de Servicio |
 
-El orden de 002 a 004 es tentativo; se decide al terminar la 001.
+El orden de 002 a 004 era tentativo; se decidía al terminar la 001.
 
 ## Alcance
 
@@ -57,15 +64,16 @@ Un form nuevo **Tareas** en `addons/lkf_addons/addons/operaciones/items/forms/Op
 ```text
 Base común (se repetirá en Ticket, OS y AC)
   Folio          texto, autogenerado con contador por cuenta, formato TA-00001
-  Creador        usuario que da de alta, lo fija el backend con el JWT
-  Responsable    select sobre el catálogo de usuarios (catalogs/Base/usuarios.xml), requerido
+  Creador        sin campo: created_by_* de la metadata del registro (el alta se hace con el JWT del usuario)
+  Responsable    catálogo empleados (employee), requerido; solo empleados con Id de Usuario
   Fecha creación la fija LinkaForm
   Fecha compromiso   fecha
   Fecha cierre   fecha, la fija el backend al pasar a Completada o Cancelada
   Estatus        pendiente | en_proceso | completada | cancelada
-  Prioridad      baja | media | alta | critica
-  Evidencias     campo de archivos
-  Comentarios    grupo repetible: Texto, Autor, Fecha
+  Prioridad      radio baja | media | alta | critica, requerido (4 botones en el front)
+  Fotos          campo images
+  Evidencias     campo de archivos (video, audio, documentos)
+  Comentarios    grupo repetible: Comment, Fotos, Archivos, Autor, User ID, Fecha, Tipo (usuario | sistema)
   Origen tipo    manual | ticket | orden_servicio | accion_correctiva   (default manual)
   Origen id      texto, vacío en esta spec
 
@@ -121,6 +129,11 @@ Reglas de `responsible`: `create_tarea` y `update_tarea` rechazan un responsable
 
 ## Plan de implementación
 
+```
+Siempre que vas a hacer codigo de front, busca como puedes retuilzar los componentes existentes. Siempre tarta de adaptarte a los compoentes existentes, siempre respetando el backward compability de los procesos que utilizan en metodo. Si vas a tener que crear un componente nuevo avisa y si es muy crito pide permiso.
+
+En back trata de reutilizar pero siempre pensando en backwards compatibliy y cuidando quien lo manda llamar. Trata de no editar variables de entrada que compomentan el servicio y regresar los datos de distitna manera. Si necesitas que los datos se regresen de distitna manera primero se tiene que revisar quien utiliza dicha funcion para tomar decisiones de que conyevaria. 
+```
 1. **Módulo y form (addons).** Crear `addons/lkf_addons/addons/operaciones/` desde `_template` con el form `tareas.xml` (campos del modelo, folio con contador) y registrar el módulo. Instalar con `lkfaddons install -m operaciones -i forms`. Prueba: capturar una tarea a mano en LinkaForm y ver el folio `TA-00001`.
 2. **Servicio base en sanic.** Crear el módulo `operaciones` en `lkf-sanic-apps` con el servicio de Tareas, `get_tarea_options` y el filtro de visibilidad (creador o responsable) a partir del JWT. Prueba: `get_tarea_options` regresa prioridades, estatus y usuarios.
 3. **Lectura.** `list_tareas` (filtros por estatus, prioridad, responsable, texto y `overdue`; paginación) y `get_tarea`, calculando `overdue`. Prueba: con dos usuarios, cada uno solo ve sus tareas; un tercero recibe 403 en `get_tarea`.
@@ -132,28 +145,39 @@ Reglas de `responsible`: `create_tarea` y `update_tarea` rechazan un responsable
 9. **Front: alta y edición.** `TareaFormModal.tsx` con título y responsable requeridos, descripción, fecha compromiso, prioridad y evidencias, y la edición del mismo formulario, donde el selector de responsable se deshabilita si la tarea está Completada o Cancelada. Antes de escribirlo, revisar cómo el front de clave10 sube archivos hoy y reutilizar ese mecanismo para Evidencias. Prueba: crear una tarea y verla en la lista del responsable.
 10. **Commits.** Commit y push en cada submódulo (`addons`, `lkf-sanic-apps`, `clave10`) y luego los punteros del paraguas, verificando con `git submodule foreach 'git log --oneline @{u}..HEAD'`.
 
+
+
+
 ## Criterios de aceptación
 
 - [ ] `/dashboard/operaciones/tareas` carga sin errores en consola y lista tareas con paginación de 20.
 - [ ] Un usuario sin la key `operaciones` no accede a la ruta.
 - [ ] Crear una tarea desde el modal deja estatus `pendiente`, prioridad elegida, creador igual al usuario del JWT, `origen_tipo = manual` y un folio `TA-NNNNN` consecutivo.
-- [ ] Crear una tarea sin título o sin responsable se rechaza con mensaje.
-- [ ] El creador y el responsable ven la tarea en su lista; un tercer usuario no la ve.
-- [ ] Un tercer usuario que llama `get_tarea`, `update_tarea`, `change_status` o `add_comment` sobre esa tarea recibe 403.
-- [ ] El creador y el responsable pueden pasar la tarea de `pendiente` a `en_proceso` y de `en_proceso` a `completada`.
-- [ ] Una transición fuera de la tabla (por ejemplo `pendiente` → `completada`, o cualquiera desde `cancelada`) se rechaza en el backend.
-- [ ] Completar una tarea sin evidencias es válido y guarda `closed_at`.
-- [ ] Una tarea `completada` se puede reabrir a `en_proceso` y su `closed_at` se limpia.
-- [ ] Cada cambio de estatus agrega un comentario automático con estatus anterior y nuevo, visible en el panel.
-- [ ] Un comentario agregado desde el panel aparece con autor y fecha.
-- [ ] Una tarea `pendiente` o `en_proceso` con fecha compromiso pasada tiene `overdue = true` y la muestra la faceta "Vencidas"; una `completada` con fecha pasada tiene `overdue = false`.
-- [ ] Editar título, descripción, responsable, fecha compromiso y prioridad actualiza el registro; el folio y el creador no cambian.
-- [ ] Reasignar el responsable en `pendiente` o `en_proceso` lo actualiza y agrega un comentario automático con el anterior y el nuevo.
-- [ ] Reasignar en `completada` o `cancelada` se rechaza en el backend, y el selector sale deshabilitado en el front.
-- [ ] Tras reasignar, el responsable anterior ya no ve la tarea (salvo que sea el creador).
-- [ ] Una tarea no puede quedar sin responsable: crear o editar con responsable vacío se rechaza.
-- [ ] Las evidencias subidas aparecen como enlaces en el panel.
+- [x] Crear una tarea sin título o sin responsable se rechaza con mensaje.
+- [x] El creador y el responsable ven la tarea en su lista; un tercer usuario no la ve.
+- [x] Un tercer usuario que llama `get_tarea`, `update_tarea`, `change_status` o `add_comment` sobre esa tarea recibe 403.
+- [x] El creador y el responsable pueden pasar la tarea de `pendiente` a `en_proceso` y de `en_proceso` a `completada`.
+- [x] Una transición fuera de la tabla (por ejemplo `pendiente` → `completada`, o cualquiera desde `cancelada`) se rechaza en el backend.
+- [x] Completar una tarea sin evidencias es válido y guarda `closed_at`.
+- [x] Una tarea `completada` se puede reabrir a `en_proceso` y su `closed_at` se limpia.
+- [x] Cada cambio de estatus agrega un comentario automático con estatus anterior y nuevo, visible en el panel.
+- [x] Un comentario agregado desde el panel aparece con autor y fecha.
+- [x] Una tarea `pendiente` o `en_proceso` con fecha compromiso pasada tiene `overdue = true` y la muestra la faceta "Vencidas"; una `completada` con fecha pasada tiene `overdue = false`.
+- [x] Editar título, descripción, responsable, fecha compromiso y prioridad actualiza el registro; el folio y el creador no cambian.
+- [x] Reasignar el responsable en `pendiente` o `en_proceso` lo actualiza y agrega un comentario automático con el anterior y el nuevo.
+- [x] Reasignar en `completada` o `cancelada` se rechaza en el backend, y el selector sale deshabilitado en el front.
+- [x] Tras reasignar, el responsable anterior ya no ve la tarea (salvo que sea el creador).
+- [x] Una tarea no puede quedar sin responsable: crear o editar con responsable vacío se rechaza.
+- [x] Las evidencias subidas aparecen como enlaces en el panel.
 - [ ] `git submodule foreach 'git log --oneline @{u}..HEAD'` regresa vacío antes de pushear el paraguas.
+
+**Verificación al 2026-12-10.** Los marcados se probaron contra el backend con datos reales de la cuenta seguridad. Quedan pendientes:
+- **Carga de la ruta:** la ruta compila y carga, pero falta revisar la consola del navegador.
+- **Usuario sin la key `operaciones`:** falta probar que no entra.
+- **Folio `TA-NNNNN` consecutivo:** la última reinstalación del form lo rompió. Falta volver a guardar Options > Folio en LinkaForm y crear una tarea.
+- **Push y revisión de los submódulos:** se hace al pushear.
+
+Con eso la spec pasa a **Implemented**.
 
 ## Decisiones tomadas y descartadas
 
@@ -170,12 +194,23 @@ Reglas de `responsible`: `create_tarea` y `update_tarea` rechazan un responsable
 - **Sí:** `origen_tipo` y `origen_id` desde ahora, solo manual. Las specs de Ticket, AC y OS agregarán el botón "Generar tarea" sin tocar el form.
 - **No:** recurrencia, ni como campo. Queda fuera hasta que Ingeniería defina el motor.
 - **No:** validar la key `operaciones` en el backend. Se resuelve para todas las rutas de administración en su propia spec, igual que en usuarios.
+- **Sí (durante la implementación):** Responsable es un Empleado (catálogo empleados), no un usuario; la visibilidad usa su Id de Usuario, así que solo se ofrecen empleados que lo tengan.
+- **Sí (durante la implementación):** el creador sale del `created_by_*` de la metadata; no hay campo Creador en el form.
+- **Sí (durante la implementación):** Prioridad obligatoria (radio en el form, 4 botones en el front).
+- **Sí (durante la implementación):** evidencias y comentarios con multimedia (foto, video, nota de voz, documento), con la misma captura de Incidencias (`EvidenciaCaptura`): fotos en un campo images y lo demás en uno files. Un comentario puede ir solo con archivos.
+- **Sí (durante la implementación):** el grupo Comentarios guarda Tipo (usuario | sistema) y User ID. El panel muestra los de usuario en la pestaña Datos y los automáticos (estatus y responsable) en una pestaña Historial, como en Incidencias.
+- **Sí (durante la implementación):** botón "Cambiar responsable" en el panel (Pendiente o En proceso), además del selector en la edición.
+- **Sí (durante la implementación):** filtros con el estándar del proyecto (Incidencias, Áreas, Notas): buscador de chips (`FacetSearch`) y panel lateral (`FloatingFiltersDrawer`) comparten facets vía `useFacetSection`. `tareas_sdk.py` expone `get_search_fields` y `get_search_counts`, y `list_tareas` recibe `facets` (exacto o contiene) más la fecha del panel, que se aplica sobre la Fecha compromiso. Campos: Folio, Título, Responsable, Creador, Estatus, Prioridad y Vencidas. Los parámetros sueltos de la primera versión (`status`, `priority`, `responsible`, `search`, `overdue`) siguen aceptándose.
 - **Sí:** dejar abiertas las preguntas del documento de origen que pertenecen a otros tipos (pase vigente del contratista en OS, plazo de autocierre del ticket, AC sin hallazgo). Se resuelven en sus specs.
+- **Sí (2026-12-10, roadmap):** Acción Correctiva y Preventiva son un Tipo dentro de Tareas (spec 002), con causa raíz. **No** habrá un form aparte de Acción Correctiva. La verificación de eficacia de las correctivas va en la 005.
+- **Sí (2026-12-10, roadmap):** la visibilidad "solo creador y responsable" vale para esta spec. La 002 la amplía con el supervisor (un rol del catálogo Rol, que ve las tareas de sus ubicaciones) y la 003 con la bolsa por rol.
+- **Sí (2026-12-10, roadmap):** "Generar tareas desde otro registro" pasa a la 004 (Incidencias y otros módulos). En Incidencias solo las tareas nuevas van al form Tareas; las que ya viven en el grupo de la incidencia quedan como solo lectura.
 
 ## Riesgos identificados
 
 | Riesgo | Mitigación |
 | --- | --- |
+| Instalar o reinstalar el form deja el folio sin contador (`xml_to_json` convierte `<suffix />` en None y LinkaForm solo arma el folio con suffix vacío) | Tras cada instalación, abrir el form en LinkaForm, Options > Folio, y dar Save |
 | No sé cómo el front de clave10 sube archivos a un campo de archivos del form | El paso 9 empieza revisando el mecanismo existente. Si no hay uno reutilizable, las evidencias pasan a una spec propia y esta se entrega sin subir archivos desde el front |
 | El filtro por creador o responsable depende de resolver el `user_id` del JWT en sanic | El paso 2 lo prueba con dos usuarios antes de escribir nada más |
 | El contador del folio puede no ser por cuenta o duplicarse en altas concurrentes | El paso 1 usa el contador nativo de LinkaForm y el criterio de aceptación exige folios consecutivos |
