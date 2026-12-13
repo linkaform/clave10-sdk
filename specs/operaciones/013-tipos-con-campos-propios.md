@@ -158,6 +158,22 @@ Para los tipos de solicitud, **Completar** pide al menos un archivo en Archivos 
 - Quien solo tiene `solicitudes` no entra a Tareas ni ve los tipos base.
 - **El backend lo hace cumplir**, porque hoy solo exige JWT: con solo `solicitudes`, `get_tarea_options` ofrece únicamente los tipos de solicitud habilitados y `create_tarea` rechaza con 403 cualquier otro tipo. Con `operaciones`, ofrece los base y los habilitados.
 - Tareas y Solicitudes muestran los mismos registros; Solicitudes solo filtra por tipos de solicitud.
+- **Elementos del menú Operaciones** (web), con el mismo contrato que los de Incidencias: `+ Nueva ...` abre el alta (`?action=`) y `Abiertas` y `Cerradas` filtran por estatus (`?status=`). Cada cuenta los crea en Configuración > Menús:
+
+| Sección | Elemento | Key | Ruta |
+| --- | --- | --- | --- |
+| Tareas | + Nueva Tarea | `nueva_tarea` | `/dashboard/operaciones/tareas?action=nueva_tarea` |
+| Tareas | Abiertas | `tareas_abiertas` | `/dashboard/operaciones/tareas?status=abierto` |
+| Tareas | Cerradas | `tareas_cerradas` | `/dashboard/operaciones/tareas?status=cerrado` |
+| Tareas | Todas | `operaciones` | `/dashboard/operaciones/tareas` |
+| Solicitudes | + Nueva Solicitud | `nueva_solicitud` | `/dashboard/operaciones/solicitudes?action=nueva_solicitud` |
+| Solicitudes | Abiertas | `solicitudes_abiertas` | `/dashboard/operaciones/solicitudes?status=abierto` |
+| Solicitudes | Cerradas | `solicitudes_cerradas` | `/dashboard/operaciones/solicitudes?status=cerrado` |
+| Solicitudes | Todas | `solicitudes` | `/dashboard/operaciones/solicitudes` |
+
+  - **Abiertas** son las Asignadas, En progreso y En espera; **Cerradas**, las Completadas y Descartadas.
+  - Solo `operaciones` y `solicitudes` abren permisos (`key_permits`); las otras seis son keys de navegación y se asignan junto con la de su sección.
+  - El front guarda el menú en el navegador hasta que la persona cierra sesión y vuelve a entrar, como con cualquier menú nuevo.
 
 ### Rutas y opciones de `tareas_sdk.py`
 
@@ -239,6 +255,7 @@ Antes del paso 3, la verificación de los criterios de la 002 debe estar cerrada
    - `SolicitudFormModal.tsx` (tipo, Oficina, campos, descripción y adjuntos; sin prioridad ni responsable), ruta `operaciones/solicitudes` sobre los mismos `TareasTable` y `TareaPanel` con las columnas Folio, Tipo, Oficina, Resumen, Solicitante, Responsable, Estatus y Creada, y su guard por la key `solicitudes`.
    - `key_permits['solicitudes']` en `addons/modules/base/items/scripts/Base/base_utils.py` (repo `modules`, rama `operaciones-tareas`, fuera del paraguas).
    - Cómo quedó: `SolicitudFormModal.tsx` es un envoltorio delgado de `TareaFormModal` con `mode="solicitudes"` (solo los tipos de solicitud y nunca prioridad, responsable ni fecha) en lugar de un modal nuevo: evita duplicar medio millar de líneas y los dos se mantienen juntos. `app/dashboard/operaciones/solicitudes/` (`layout.tsx` con `RequireMenuAccess requiredKey="solicitudes"` y `page.tsx`) usa `TareasTable` con la variante `solicitudes` (`getSolicitudesColumns`: Folio, Tipo, Oficina, Resumen, Solicitante, Responsable, Estatus y Creada), el mismo `TareaPanel` y `useFacetSection` con `requestsOnly` (los conteos mandan `requests_only`, `FacetCountsBase` lo declara); los filtros son los de Tareas con el Tipo limitado a las solicitudes, Ubicación llamada Oficina y sin Especialidad. En el repo `modules` (rama `operaciones-tareas`, commit local `ab779fa7`, hecho en un worktree sin tocar el checkout `seguridad` de quien lo usa), `key_permits['solicitudes']` comparte la forma Tareas, el script `tareas_sdk` y los catálogos Empleados y Áreas de las Ubicaciones: el alta la escribe el JWT de quien pide (para que el creador sea él) y los dos catálogos son los de los bloques Responsable y Lugar que el backend le pone al registro. No se comparte Especialidades (una solicitud no la lleva).
+   - Menús restantes (2026-12-13): `hooks/Operaciones/useTareasMenu.ts` (nuevo) lee de la URL lo que mandan los elementos de menú, y lo usan las páginas de Tareas y de Solicitudes: `?action=nueva_tarea` / `nueva_solicitud` abre el alta (y al cerrarla se quita de la URL para que el mismo menú vuelva a abrirla) y `?status=abierto` / `cerrado` pone el filtro de estatus (Asignada, En progreso y En espera, o Completada y Descartada), que se quita al volver a "Todas". En seguridad se crearon los seis elementos que faltaban y se renombraron y reordenaron los dos que ya había (`operaciones` y `solicitudes`, ahora "Todas"), con la tabla de la sección "Llave de menú"; las keys nuevas se asignaron a quien ya tenía la de su sección (el usuario de pruebas y Pedro Parmo, que tiene `operaciones`). Probado en el navegador con el menú recargado: el menú Operaciones muestra las dos secciones con sus cuatro elementos, "Abiertas" deja 12 tareas sin ninguna cerrada, "Cerradas" deja solo las 2 cerradas y reemplaza el filtro anterior, "+ Nueva Tarea" abre el modal de Tareas y "+ Nueva Solicitud" lleva a Solicitudes y abre el de solicitud con sus cuatro tipos, y cerrar el modal limpia la URL; la pantalla Solicitudes recién cargada con `?status=cerrado` trae el filtro puesto.
    - Pendiente de verificar con un usuario real: que la plataforma acepte el alta de quien solo tiene esta key y que el catálogo de Empleados sea de verdad necesario para ello (un repaso automático de seguridad lo señaló como una concesión amplia; si no lo es, se quita de la lista). Quien da de alta con su JWT necesita la forma, y la credencial de la cuenta (que solo se presta a quien tiene alguna de las dos keys) lee los catálogos para el backend.
    - Prueba (hecha): `tsc` y `next lint` limpios. En seguridad, con el elemento de menú y la key asignados al usuario de pruebas: la pantalla lista solo solicitudes con sus ocho columnas y los filtros de Tareas ajustados (Oficina, Estado, sin Especialidad); "Nueva solicitud" ofrece solo los cuatro tipos y no muestra título, prioridad, responsable ni fecha; se creó una solicitud de tipo Otro (la atendió Pedro Parmo por defecto) y la lista pasó de una a dos.
 10. **Datos de prueba en seguridad.**
@@ -291,6 +308,7 @@ Antes del paso 3, la verificación de los criterios de la 002 debe estar cerrada
 - **Sí (2026-12-12):** una llave de menú propia, `solicitudes`, que comparte forma y script con `operaciones`, y un backend que ofrece y permite los tipos según la llave de quien llama. **No** confiar en que el front esconda lo que la llave no debe ver.
 - **No (2026-12-12):** guardar los campos extra como un JSON en un solo campo de texto. Se pierden los tipos de dato, los filtros y los reportes de LinkaForm.
 - **No (2026-12-12):** editar el Tipo de una solicitud: cambiaría el juego de campos.
+- **Sí (2026-12-13):** los menús de Operaciones siguen el contrato de los de Incidencias (`+ Nueva ...`, Abiertas, Cerradas y Todas, con `?action=` y `?status=`), con keys de navegación aparte de las que abren permisos. **No** una key por tipo de solicitud ni más elementos que esos cuatro por sección.
 
 ## Preguntas abiertas
 
