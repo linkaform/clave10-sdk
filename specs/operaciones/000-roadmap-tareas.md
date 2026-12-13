@@ -80,6 +80,7 @@ La fuente describe un contrato genérico. Se implementa con lo que ya usa Clave1
 | 010 | Tablero de supervisor y métricas | 003, 007 |
 | 011 | Contratistas | módulo contratistas en master, 003 |
 | 012 | App móvil | 003 |
+| [013](013-tipos-con-campos-propios.md) | Tipos de tarea con campos propios (primer caso: solicitudes de apoyo de Seguridad) | 002 |
 
 Cada fase se vuelve su spec `NNN-slug.md` cuando le toca, con el formato de la 001. Lo de abajo es su alcance de alto nivel y lo que ya se sabe; las preguntas abiertas se resuelven al escribir la spec.
 
@@ -105,6 +106,7 @@ Spec completa en [`002-modelo-y-ciclo-de-vida.md`](002-modelo-y-ciclo-de-vida.md
   - Supervisor: asignar directo una tarea Disponible a una persona, y descartarla desde Disponible.
   - Eventos `tomada` y `liberada`, que usa la métrica de tareas liberadas (010).
   - Vistas **Disponibles** (tarjetas con "Tomar tarea") y **Mis tareas** (acciones rápidas).
+  - Los tipos de solicitud de la 013 dejan de caer a un responsable por defecto y caen a la bolsa de un rol.
 - **Reutiliza:**
   - El patrón de `claim_group_rondin`.
   - `get_roles_usuario`.
@@ -261,6 +263,19 @@ ISO 45001 10.2: después de una acción correctiva se revisa que haya sido efica
   - Bandeja (`clave10-app/app/db/syncDatabase.ts`).
   - Bolsa de rondines por grupo.
 - **No existe:** push propio de la app; el hook de Expo no está conectado.
+
+### 013 — Tipos de tarea con campos propios
+
+Spec en [`013-tipos-con-campos-propios.md`](013-tipos-con-campos-propios.md) (aprobada; implementada en la rama `operaciones-tareas` y pendiente de la verificación de sus criterios). Nace de un cliente que pide apoyo a Seguridad en un Excel y no sale del orden de las demás fases.
+
+- **Alcance:**
+  - Tipos nuevos de Tarea con campos propios que cada cuenta habilita en Configuración de Tareas. Primer caso: Investigación, Análisis de zona, Análisis carretero y Otro.
+  - Responsable, prioridad y título por defecto; el solicitante edita mientras la solicitud está Asignada y no la opera.
+  - Informe como archivo al cerrar.
+  - Pantalla Solicitudes con la llave `solicitudes`, además de Tareas.
+- **Por qué en la misma forma:** el SDK no hereda entre módulos, un override por cuenta de `tareas.xml` es un fork que estas fases seguirán cambiando, y una forma de solicitud aparte con la tarea por origen duplica registros y pantallas.
+- **Con la 003:** el responsable por defecto de cada tipo pasa a ser un rol (la bolsa).
+- **Con la 004:** si una solicitud llegara a generar varias tareas o a pedir folio o estatus propios, el camino es la forma de solicitud aparte con origen.
 
 ## Backlog (sin fase todavía)
 
