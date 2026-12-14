@@ -96,9 +96,34 @@ repo. Se instala una vez:
 /plugin install lkf-claude@lkf-claude
 ```
 
-Aporta las skills `/lkf-claude:lkf`, `:lkf-module`, `:lkf-learn`,
-`:lkf-review`, `:worktree`, el command `:commit`, y el MCP server
-`lkf-knowledge` para consultar la knowledge base en vivo.
+Para actualizarlo:
+
+```
+/plugin marketplace update lkf-claude
+/plugin update lkf-claude@lkf-claude
+```
+
+**Cualquier cambio de código empieza con `/clave10-work`**: acepta un link de
+Slack o Notion, un mensaje o una captura, y lleva el flujo del equipo
+(diagnóstico, plan, implementación, `./lkf test`, revisión con el agente
+`clave10-revisor` y PR). Si el caso es configuración de la cuenta, termina en
+un diagnóstico para soporte, sin rama.
+
+Lo demás que aporta (lista completa en `lkf-claude/CLAUDE.md`):
+
+- Desarrollo: `/lkf`, `/lkf-module`, `/lkf-review`, `/lkf-learn`,
+  `/worktree`, `/buscar-tests`, el command `/commit` y el agente
+  `clave10-nuevo-modulo`.
+- Operación de cuentas: `/clave10-account-scripts-sync`,
+  `/clave10-prod-update`, `/clave10-mongo` (Mongo de solo lectura),
+  `/clave10-buscar-fotos-backblaze`, `/account-settings-generator`.
+- Soporte y diseño: `/clave10-reporte`, `/clave10-pdfs`.
+- El MCP server `lkf-knowledge` (`lkf_search`, `lkf_get`, `lkf_validate`):
+  patrones, gotchas de LinkaForm y Sanic, y las reglas de git, deploy y
+  diseño del equipo. Consúltalo antes de escribir código.
+
+Las skills se invocan sin prefijo; usa `/lkf-claude:<skill>` solo si tienes
+una skill personal con el mismo nombre (mejor quítala).
 
 Instalarlo o no es decision de cada quien: Claude Code lo guarda en tu
 `.claude/settings.json` local, que estos repos no versionan.
