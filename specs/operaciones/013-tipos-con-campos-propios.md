@@ -12,6 +12,8 @@
 > - un informe como archivo al cerrar;
 > - una pantalla Solicitudes, además de Tareas.
 
+> **Dónde vive cada pieza (2026-12-15):** los cuatro tipos de solicitud, sus ocho campos y "Tipos habilitados" son **del cliente Chubb**, no de lo genérico. Lo genérico (`lkf_addons` y `lkf-sanic-apps`) conserva el **mecanismo** (registro de tipos, juegos de campos, permisos del solicitante, cierre con informe, menú Solicitudes) y solo ofrece Tarea, Correctiva y Preventiva. Chubb trae sus datos: la forma en `modules/operaciones/items/forms/Operaciones/{tareas,configuracion_de_tareas}.xml` y la clase `Tareas` en `modules/operaciones/items/scripts/Operaciones/operaciones_service.py` (rama `chubb` de cada repo); `routes.py` la carga si la cuenta la tiene. Donde el texto de abajo dice "la forma" o "el backend" de los tipos de solicitud, se refiere a esas piezas.
+
 ---
 
 ## Por qué existe esta spec
@@ -309,6 +311,7 @@ Antes del paso 3, la verificación de los criterios de la 002 debe estar cerrada
 - **No (2026-12-12):** guardar los campos extra como un JSON en un solo campo de texto. Se pierden los tipos de dato, los filtros y los reportes de LinkaForm.
 - **No (2026-12-12):** editar el Tipo de una solicitud: cambiaría el juego de campos.
 - **Sí (2026-12-13):** los menús de Operaciones siguen el contrato de los de Incidencias (`+ Nueva ...`, Abiertas, Cerradas y Todas, con `?action=` y `?status=`), con keys de navegación aparte de las que abren permisos. **No** una key por tipo de solicitud ni más elementos que esos cuatro por sección.
+- **Sí (2026-12-15):** las solicitudes de apoyo son de Chubb y se mudan a su cuenta: **sí** un override de `tareas.xml` y de `configuracion_de_tareas.xml` en `modules` (rama `chubb`) y una subclase de `Tareas` en `operaciones_service.py`, con un gancho mínimo en `routes.py` que la carga. Esto **sustituye** la primera decisión de esta lista (no hacer override por cuenta): un cliente no debe cargar la forma de los demás, y los ocho campos y los cuatro tipos son suyos. El mecanismo sigue genérico y los ids se conservan, así que la forma de Chubb es la genérica de antes más lo suyo. "Otro" también sale de lo genérico.
 
 ## Preguntas abiertas
 

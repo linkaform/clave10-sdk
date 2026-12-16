@@ -266,7 +266,7 @@ ISO 45001 10.2: después de una acción correctiva se revisa que haya sido efica
 
 ### 013 — Tipos de tarea con campos propios
 
-Spec en [`013-tipos-con-campos-propios.md`](013-tipos-con-campos-propios.md) (aprobada; implementada en la rama `operaciones-tareas` y pendiente de la verificación de sus criterios). Nace de un cliente que pide apoyo a Seguridad en un Excel y no sale del orden de las demás fases.
+Spec en [`013-tipos-con-campos-propios.md`](013-tipos-con-campos-propios.md) (aprobada; implementada en la rama `operaciones-tareas` y pendiente de la verificación de sus criterios). Nace de un cliente (Chubb) que pide apoyo a Seguridad en un Excel y no sale del orden de las demás fases. Desde 2026-12-15 los tipos de solicitud y sus campos viven en la cuenta de ese cliente (forma en `modules` y clase `operaciones_service.py`, rama `chubb`); lo genérico conserva solo el mecanismo.
 
 - **Alcance:**
   - Tipos nuevos de Tarea con campos propios que cada cuenta habilita en Configuración de Tareas. Primer caso: Investigación, Análisis de zona, Análisis carretero y Otro.
