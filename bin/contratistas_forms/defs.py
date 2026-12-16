@@ -159,6 +159,9 @@ FORMS = [
                 T("contacto_telefono", "Teléfono"), T("contacto_email", "Correo")]),
             IMG("logo", "Logo"),
             YN("es_propia", "Es la empresa de la cuenta", help="Solo una por cuenta."),
+            # 2612-1867: umbral para que la IA apruebe sola los documentos de contratistas.
+            INT("ia_umbral_aprobacion", "IA · umbral para aprobar documentos de contratistas (%)",
+                help="70 a 95. Vacío = la IA no aprueba sola. Solo en la empresa propia."),
             SEL("estatus", "Estatus", ESTATUS, req=True),
             # Registro (RG-01)
             SEL("perfil_registro", "Perfil de registro", ["Cliente", "Contratista"],
