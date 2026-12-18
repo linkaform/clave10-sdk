@@ -22,3 +22,6 @@
 	path = lkf-claude
 	url = git@github.com:linkaform/lkf-claude.git
 	branch = master
+[submodule "lkf-face"]
+	path = lkf-face
+	url = git@github.com:linkaform/lkf-face.git
