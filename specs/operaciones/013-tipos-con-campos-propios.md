@@ -118,11 +118,13 @@ Configuración de Tareas (`configuracion_de_tareas.xml`) suma el grupo **Tipos h
 - **Tipo:** uno de los de solicitud.
 - **Responsable por defecto:** empleado del catálogo Empleados, con la key `operaciones` (la regla de la 002 para el Responsable).
 - **Prioridad por defecto:** Baja, Media, Alta o Crítica; Media si queda vacío.
+- **Ubicación (opcional):** vacía = renglón genérico, vale en cualquier ubicación; con valor, solo rige en esa ubicación y gana sobre el genérico.
 
 Reglas:
 - Sin renglones, la cuenta solo ofrece los tres tipos base: las demás cuentas no cambian.
 - Un tipo de solicitud sin renglón, o sin responsable por defecto, no se puede crear: 400 con un mensaje que dice qué configurar.
-- Si hay más de un registro de configuración, se usa el más reciente, como hoy.
+- Si hay más de un registro de configuración, los renglones de Tipos habilitados se juntan de todos: para cada (tipo, ubicación) manda el del registro más reciente que lo tenga (si se borra un tipo del último registro, rige el del anterior). Los renglones de Roles supervisores se resuelven igual, por (rol, tipo, ubicación): cada renglón puede traer Tipo y Ubicación opcionales (vacío = todos), y Administrador = Sí vale solo donde aplica el renglón (ver el paso 15 de la spec 002).
+- Al dar de alta, el responsable y la prioridad salen del renglón de la ubicación elegida y, si no hay, del genérico; si el tipo solo tiene renglones con otra ubicación, 400 ("no está habilitado para la ubicación").
 
 ### Alta de una solicitud
 
@@ -156,11 +158,11 @@ Para los tipos de solicitud, **Completar** pide al menos un archivo en Archivos 
 
 ### Llave de menú y pantalla Solicitudes
 
-- La pantalla **Solicitudes** (`/dashboard/operaciones/solicitudes`) usa la key `solicitudes`. Comparte con `operaciones` la forma Tareas, los catálogos y el script `tareas_sdk` (`key_permits` en `addons/modules/base/items/scripts/Base/base_utils.py`). El menú lo crea cada cuenta en Configuración > Menús.
+- La pantalla **Solicitudes** (`/dashboard/operaciones/solicitudes`) usa la key `solicitudes`. Comparte con `operaciones` la forma Tareas, los catálogos y el script `tareas_sdk` (`key_permits` en `addons/modules/base/items/scripts/Base/base_utils.py`). El menú lo instala el módulo (`items/menus`); los elementos de Solicitudes, solo en la rama de la cuenta que los usa (Chubb).
 - Quien solo tiene `solicitudes` no entra a Tareas ni ve los tipos base.
 - **El backend lo hace cumplir**, porque hoy solo exige JWT: con solo `solicitudes`, `get_tarea_options` ofrece únicamente los tipos de solicitud habilitados y `create_tarea` rechaza con 403 cualquier otro tipo. Con `operaciones`, ofrece los base y los habilitados.
 - Tareas y Solicitudes muestran los mismos registros; Solicitudes solo filtra por tipos de solicitud.
-- **Elementos del menú Operaciones** (web), con el mismo contrato que los de Incidencias: `+ Nueva ...` abre el alta (`?action=`) y `Abiertas` y `Cerradas` filtran por estatus (`?status=`). Cada cuenta los crea en Configuración > Menús:
+- **Elementos del menú Operaciones** (web), con el mismo contrato que los de Incidencias: `+ Nueva ...` abre el alta (`?action=`) y `Abiertas` y `Cerradas` filtran por estatus (`?status=`). Los instala `lkfaddons.py install -m operaciones -i menus`:
 
 | Sección | Elemento | Key | Ruta |
 | --- | --- | --- | --- |
