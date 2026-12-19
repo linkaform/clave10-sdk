@@ -136,6 +136,7 @@ FORMS = [
             T("domicilio_estado", "Estado"),
             T("domicilio_entre_calle", "Entre calle"),
             T("domicilio_y_calle", "Y calle"),
+            T("repse_ingreso", "REPSE · folio de ingreso"),
             T("repse_folio", "REPSE · folio"),
             DATE("repse_inicio", "REPSE · inicio"),
             DATE("repse_fin", "REPSE · fin"),
@@ -159,6 +160,8 @@ FORMS = [
                 T("contacto_telefono", "Teléfono"), T("contacto_email", "Correo")]),
             IMG("logo", "Logo"),
             YN("es_propia", "Es la empresa de la cuenta", help="Solo una por cuenta."),
+            INT("ia_umbral_aprobacion", "IA · umbral para aprobar documentos de contratistas (%)",
+                help="70 a 95. Vacío = la IA no aprueba sola. Solo en la empresa propia."),
             SEL("estatus", "Estatus", ESTATUS, req=True),
             # Registro (RG-01)
             SEL("perfil_registro", "Perfil de registro", ["Cliente", "Contratista"],
