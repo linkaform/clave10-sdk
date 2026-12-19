@@ -136,6 +136,7 @@ FORMS = [
             T("domicilio_estado", "Estado"),
             T("domicilio_entre_calle", "Entre calle"),
             T("domicilio_y_calle", "Y calle"),
+            T("repse_ingreso", "REPSE · folio de ingreso"),
             T("repse_folio", "REPSE · folio"),
             DATE("repse_inicio", "REPSE · inicio"),
             DATE("repse_fin", "REPSE · fin"),
