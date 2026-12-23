@@ -294,6 +294,12 @@ FORMS = [
                 T("empleado_perfil_id", "Perfil · id"), T("empleado_perfil", "Perfil"),
                 T("empleado_ubicacion_id", "Ubicación · id"), T("empleado_ubicacion", "Ubicación"),
                 DATE("empleado_fecha_alta", "Fecha de alta")]),
+            GROUP("activos", "Activos", [
+                T("activo_id", "Activo · id"), T("activo", "Activo"),
+                T("activo_equipo_id", "Tipo de activo · id"), T("activo_equipo", "Tipo de activo"),
+                T("activo_marca", "Marca"), T("activo_modelo", "Modelo"), T("activo_serie", "Serie"),
+                TA("activo_foto_url", "Foto (URL)", help="Copia de la foto: el cliente no tiene el registro del activo."),
+                DATE("activo_fecha_alta", "Fecha de alta")]),
             RECURRENCIA(),
             SEL("estatus_manual", "Estatus manual", ["Pausado", "Cancelado", "Pendiente"],
                 help="Pendiente = esperando que el contratista acepte (sincronización entre cuentas)."),
@@ -520,7 +526,7 @@ FORMS.append(
             REF("relacion", "Relación", req=True),
             T("cuenta_remota", "Cuenta remota", help="Número de cuenta de LinkaForm de la otra empresa; se llena al aceptar."),
             SEL("rol_local", "Esta cuenta es", ["Cliente", "Contratista"], req=True),
-            SEL("estado", "Estado", ["Invitada", "Aceptada", "Suspendida"], req=True,
+            SEL("estado", "Estado", ["Invitada", "Aceptada", "Suspendida", "Solicitud pendiente", "Cancelada"], req=True,
                 help="Solo una conexión Aceptada sincroniza."),
             T("usuario_entrante_id", "Usuario entrante (id)",
               help="Usuario de esta cuenta con el que llama la otra; lo crea Clave10."),
@@ -530,6 +536,13 @@ FORMS.append(
             T("email_invitado", "Correo invitado"),
             T("token_hash", "Token de invitación (hash)", help="Solo el hash; la liga lleva el token."),
             DT("token_vence", "Token vence"),
+            # Invitación por correo (2026-12-23): a quien todavía no es empresa de la cuenta.
+            T("invitado", "Empresa invitada", help="Razón social capturada al invitar."),
+            T("telefono_invitado", "Teléfono del invitado"),
+            TA("mensaje", "Mensaje de la invitación"),
+            DT("invitada_fecha", "Invitación enviada"),
+            TA("solicitud", "Solicitud de cuenta (JSON)", help="Registro corto de un invitado sin cuenta; soporte crea la cuenta."),
+            DT("solicitud_fecha", "Solicitud recibida"),
         ],
     )
 )
