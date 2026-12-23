@@ -244,6 +244,7 @@ FORMS = [
             YN("requiere_acuse", "Requiere acuse"),
             YN("limitante", "Limitante", help="Si no se cumple, el contrato queda En documentación."),
             GROUP("criterios", "Criterios de revisión", [T("criterio", "Criterio")]),
+            TA("prompt_ia", "Prompt para la IA", help="Indicaciones extra para la IA que revisa el documento."),
             FILES("documento_ejemplo", "Documento de ejemplo"),
             SEL("examen_modalidad", "Examen · modalidad", ["Físico", "Digital"]),
             INT("examen_intentos", "Examen · intentos"),
