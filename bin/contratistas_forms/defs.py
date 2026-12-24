@@ -378,7 +378,9 @@ FORMS = [
                 INT("version_numero", "Número"), FILES("version_archivo", "Archivo"),
                 SEL("version_estatus", "Estatus", ["Por revisar", "Aceptado", "Rechazado", "Vencido"]),
                 T("version_subido_por", "Subido por"), DT("version_fecha", "Fecha"),
-                TA("version_motivo_rechazo", "Motivo de rechazo")]),
+                TA("version_motivo_rechazo", "Motivo de rechazo"),
+                T("version_decidio", "Quién la decidió primero", help="IA o Persona. Lo llena Clave10."),
+                DT("version_decidio_fecha", "Fecha de la primera decisión")]),
             GROUP("comentarios", "Comentarios", [
                 T("comentario_autor", "Autor"), DT("comentario_fecha", "Fecha"), TA("comentario_texto", "Texto"),
                 T("comentario_cliente_id", "Cliente que lo escribió · id")]),
