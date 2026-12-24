@@ -203,6 +203,13 @@ FORMS = [
                 YN("notif_correo_enviado", "Correo enviado"),
                 INT("notif_portal", "Usuarios avisados en el portal"),
             ]),
+            # Tanda 2 (2026-12-23): el contratista dice qué requerimiento suyo cubre cada uno de este cliente.
+            GROUP("equivalencias", "Equivalencias de requerimientos", [
+                T("eqv_requerimiento_id", "Requerimiento del cliente · id"),
+                T("eqv_requerimiento", "Requerimiento del cliente"),
+                T("eqv_mio_id", "Mi requerimiento · id"),
+                T("eqv_mio", "Mi requerimiento"),
+            ]),
         ],
     ),
     dict(
