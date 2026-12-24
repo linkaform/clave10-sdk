@@ -369,7 +369,10 @@ FORMS = [
             DATE("vigencia_fin", "Vigencia · fin", help="Vacío = permanente."),
             FILES("archivo", "Archivo", req=True),
             SEL("estatus", "Estatus", ["Por revisar", "Aceptado", "Rechazado", "Vencido"], help="Lo calcula Clave10."),
-            REFLIST("compartido_con", "Compartido con"),
+            GROUP("compartido_con", "Compartido con", [
+                T("compartido_con_id", "Compartido con · id"), T("compartido_con_nombre", "Compartido con · nombre"),
+                T("compartido_con_requerimiento_id", "Requerimiento del cliente · id"),
+                T("compartido_con_requerimiento", "Requerimiento del cliente")]),
             T("no_compartir_con", "No compartir con", help="Clientes a los que el dueño se lo quitó (ids). Lo llena Clave10."),
             REFLIST("contratos", "Contratos"),
             SEL("origen", "Origen", ["Carga", "Carga masiva", "Sesión"]),
