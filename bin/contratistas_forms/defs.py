@@ -163,6 +163,9 @@ FORMS = [
             # 2612-1867: umbral para que la IA apruebe sola los documentos de contratistas.
             INT("ia_umbral_aprobacion", "IA · umbral para aprobar documentos de contratistas (%)",
                 help="70 a 95. Vacío = la IA no aprueba sola. Solo en la empresa propia."),
+            # 2612-1868: horas que la caseta acepta el QR de un empleado de contratista.
+            INT("qr_vigencia_horas", "Caseta · horas que se acepta el QR de un empleado de contratista",
+                help="1 a 720. Vacío = la caseta acepta el QR sin importar cuándo se generó. Solo en la empresa propia."),
             SEL("estatus", "Estatus", ESTATUS, req=True),
             # Registro (RG-01)
             SEL("perfil_registro", "Perfil de registro", ["Cliente", "Contratista"],
@@ -199,6 +202,13 @@ FORMS = [
                 T("notif_correo", "Correo"),
                 YN("notif_correo_enviado", "Correo enviado"),
                 INT("notif_portal", "Usuarios avisados en el portal"),
+            ]),
+            # Tanda 2 (2026-12-23): el contratista dice qué requerimiento suyo cubre cada uno de este cliente.
+            GROUP("equivalencias", "Equivalencias de requerimientos", [
+                T("eqv_requerimiento_id", "Requerimiento del cliente · id"),
+                T("eqv_requerimiento", "Requerimiento del cliente"),
+                T("eqv_mio_id", "Mi requerimiento · id"),
+                T("eqv_mio", "Mi requerimiento"),
             ]),
         ],
     ),
@@ -359,7 +369,11 @@ FORMS = [
             DATE("vigencia_fin", "Vigencia · fin", help="Vacío = permanente."),
             FILES("archivo", "Archivo", req=True),
             SEL("estatus", "Estatus", ["Por revisar", "Aceptado", "Rechazado", "Vencido"], help="Lo calcula Clave10."),
-            REFLIST("compartido_con", "Compartido con"),
+            GROUP("compartido_con", "Compartido con", [
+                T("compartido_con_id", "Compartido con · id"), T("compartido_con_nombre", "Compartido con · nombre"),
+                T("compartido_con_requerimiento_id", "Requerimiento del cliente · id"),
+                T("compartido_con_requerimiento", "Requerimiento del cliente")]),
+            T("no_compartir_con", "No compartir con", help="Clientes a los que el dueño se lo quitó (ids). Lo llena Clave10."),
             REFLIST("contratos", "Contratos"),
             SEL("origen", "Origen", ["Carga", "Carga masiva", "Sesión"]),
             TA("lectura_ia", "Lectura IA (JSON)"),
@@ -367,9 +381,12 @@ FORMS = [
                 INT("version_numero", "Número"), FILES("version_archivo", "Archivo"),
                 SEL("version_estatus", "Estatus", ["Por revisar", "Aceptado", "Rechazado", "Vencido"]),
                 T("version_subido_por", "Subido por"), DT("version_fecha", "Fecha"),
-                TA("version_motivo_rechazo", "Motivo de rechazo")]),
+                TA("version_motivo_rechazo", "Motivo de rechazo"),
+                T("version_decidio", "Quién la decidió primero", help="IA o Persona. Lo llena Clave10."),
+                DT("version_decidio_fecha", "Fecha de la primera decisión")]),
             GROUP("comentarios", "Comentarios", [
-                T("comentario_autor", "Autor"), DT("comentario_fecha", "Fecha"), TA("comentario_texto", "Texto")]),
+                T("comentario_autor", "Autor"), DT("comentario_fecha", "Fecha"), TA("comentario_texto", "Texto"),
+                T("comentario_cliente_id", "Cliente que lo escribió · id")]),
             GROUP("aprobaciones", "Aprobaciones", [
                 T("aprobacion_cliente_id", "Cliente · id"), T("aprobacion_cliente", "Cliente"),
                 SEL("aprobacion_decision", "Decisión", ["Pendiente", "Aprobado", "Rechazado"]),

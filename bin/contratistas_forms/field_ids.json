@@ -53,7 +53,8 @@
     "terminos_version": "72e63d3a84d3b3b676ee3219",
     "cuenta_id": "2a1aa134af3e917fc932234c",
     "repse_ingreso": "6892be8d93ddb876acf472be",
-    "ia_umbral_aprobacion": "02163ce3b0971b7265e9ef80"
+    "ia_umbral_aprobacion": "02163ce3b0971b7265e9ef80",
+    "qr_vigencia_horas": "4cad28b1729d827eeadbd7e2"
   },
   "relaciones_entre_empresas": {
     "folio": "8a8c1c5e87def69561bb8b06",
@@ -79,7 +80,12 @@
     "notif_incumplimientos": "b19d0824fc07e24257b77b83",
     "notif_correo": "ea4113e890ba365d77b59881",
     "notif_correo_enviado": "7272ce8e851b30bdbb21b8d2",
-    "notif_portal": "39893d28cea522d74464e114"
+    "notif_portal": "39893d28cea522d74464e114",
+    "equivalencias": "e9547beb2bf76405824ccddd",
+    "eqv_requerimiento_id": "f4d0fa5dfa0f51e41046076c",
+    "eqv_requerimiento": "61caf1966269d938df0bf52b",
+    "eqv_mio_id": "44bf921fd550635ee7bb82ad",
+    "eqv_mio": "f85809bbb946d9a82805c6ff"
   },
   "recursos_de_contrato": {
     "tipo": "2ef724862ad02a11e346df52",
@@ -278,7 +284,13 @@
     "aprobacion_decision": "c7c53d509ec5b4d2bff75315",
     "aprobacion_revisor": "294a2d948372f9060e5b1eca",
     "aprobacion_fecha": "461308d4e485ab979a09a135",
-    "aprobacion_motivo": "57c4425e392d61aef81bbccd"
+    "aprobacion_motivo": "57c4425e392d61aef81bbccd",
+    "no_compartir_con": "acb8d4653c198b65869a5102",
+    "comentario_cliente_id": "b58429dec783183124bce843",
+    "version_decidio": "b4bc343edd10d9badd865969",
+    "version_decidio_fecha": "197518c0adf0c60921169464",
+    "compartido_con_requerimiento_id": "98fdc898c39281a97d30f975",
+    "compartido_con_requerimiento": "3b6db25483183c65ce91586e"
   },
   "cumplimiento_de_requerimientos": {
     "relacion_id": "3481e18bf4ce9c7f82ed1eef",
