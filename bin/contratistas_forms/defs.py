@@ -391,7 +391,10 @@ FORMS = [
                 T("aprobacion_cliente_id", "Cliente · id"), T("aprobacion_cliente", "Cliente"),
                 SEL("aprobacion_decision", "Decisión", ["Pendiente", "Aprobado", "Rechazado"]),
                 T("aprobacion_revisor", "Revisor"), DT("aprobacion_fecha", "Fecha"),
-                TA("aprobacion_motivo", "Motivo")]),
+                TA("aprobacion_motivo", "Motivo"),
+                INT("aprobacion_previa_version", "Versión aprobada antes",
+                    help="Cuenta mientras la versión nueva no se apruebe. Lo llena Clave10."),
+                DATE("aprobacion_previa_vence", "Vencimiento de la versión aprobada antes", help="Vacío = permanente.")]),
         ],
     ),
     dict(
