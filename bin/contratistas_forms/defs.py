@@ -163,6 +163,9 @@ FORMS = [
             # 2612-1867: umbral para que la IA apruebe sola los documentos de contratistas.
             INT("ia_umbral_aprobacion", "IA · umbral para aprobar documentos de contratistas (%)",
                 help="70 a 95. Vacío = la IA no aprueba sola. Solo en la empresa propia."),
+            # 2612-1868: horas que la caseta acepta el QR de un empleado de contratista.
+            INT("qr_vigencia_horas", "Caseta · horas que se acepta el QR de un empleado de contratista",
+                help="1 a 720. Vacío = la caseta acepta el QR sin importar cuándo se generó. Solo en la empresa propia."),
             SEL("estatus", "Estatus", ESTATUS, req=True),
             # Registro (RG-01)
             SEL("perfil_registro", "Perfil de registro", ["Cliente", "Contratista"],
