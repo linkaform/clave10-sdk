@@ -370,6 +370,7 @@ FORMS = [
             FILES("archivo", "Archivo", req=True),
             SEL("estatus", "Estatus", ["Por revisar", "Aceptado", "Rechazado", "Vencido"], help="Lo calcula Clave10."),
             REFLIST("compartido_con", "Compartido con"),
+            T("no_compartir_con", "No compartir con", help="Clientes a los que el dueño se lo quitó (ids). Lo llena Clave10."),
             REFLIST("contratos", "Contratos"),
             SEL("origen", "Origen", ["Carga", "Carga masiva", "Sesión"]),
             TA("lectura_ia", "Lectura IA (JSON)"),
@@ -379,7 +380,8 @@ FORMS = [
                 T("version_subido_por", "Subido por"), DT("version_fecha", "Fecha"),
                 TA("version_motivo_rechazo", "Motivo de rechazo")]),
             GROUP("comentarios", "Comentarios", [
-                T("comentario_autor", "Autor"), DT("comentario_fecha", "Fecha"), TA("comentario_texto", "Texto")]),
+                T("comentario_autor", "Autor"), DT("comentario_fecha", "Fecha"), TA("comentario_texto", "Texto"),
+                T("comentario_cliente_id", "Cliente que lo escribió · id")]),
             GROUP("aprobaciones", "Aprobaciones", [
                 T("aprobacion_cliente_id", "Cliente · id"), T("aprobacion_cliente", "Cliente"),
                 SEL("aprobacion_decision", "Decisión", ["Pendiente", "Aprobado", "Rechazado"]),
